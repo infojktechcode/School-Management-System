@@ -11,6 +11,7 @@ import { healthRouter } from './routes/health.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { schoolRouter } from './modules/schools/school.routes.js';
+import { staffRoutes } from './modules/staff/staff.routes.js';
 import { studentRoutes } from './modules/students/student.routes.js';
 import { guardianRoutes } from './modules/students/guardian.routes.js';
 import { enrollmentRoutes } from './modules/students/enrollment.routes.js';
@@ -58,6 +59,7 @@ export function createApp(): Express {
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/dashboard', dashboardRouter);
   app.use('/api/v1/schools', schoolRouter);
+  app.use('/api/v1/staff', staffRoutes);
   app.use('/api/v1/students', studentRoutes);
   app.use('/api/v1/guardians', guardianRoutes);
   app.use('/api/v1/enrollments', enrollmentRoutes);
