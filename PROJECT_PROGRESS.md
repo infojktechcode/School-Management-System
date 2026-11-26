@@ -7,7 +7,7 @@
 - [x] Implementation plan (`docs/superpowers/plans/2026-11-24-school-management-system-phase1.md`)
 - [x] Shared package with types, Zod schemas, and utilities
 - [x] Server package with Express, Prisma schema, Supabase integration, and middleware
-- [ ] Database schema push and RLS policies — schema and `server/prisma/rls.sql` are ready, but the Supabase database was unreachable from the build environment; run `db:push` and the RLS script from a networked machine
+- [x] Database schema push and RLS policies — synced and seeded successfully via Supabase session pooler
 - [x] Authentication system (Supabase Auth + JWT + RBAC)
 - [x] Development seed data (idempotent; run against a reachable database)
 - [x] Client package with Vite, React, Tailwind CSS, shadcn/ui

@@ -38,3 +38,18 @@ schoolRouter.get(
     return sendSuccess(res, school, 'School fetched');
   }),
 );
+
+schoolRouter.get(
+  '/campuses',
+  authenticate,
+  tenant,
+  requireTenant,
+  asyncHandler(async (req, res) => {
+    const campuses = await prisma.campus.findMany({
+      where: { schoolId: req.schoolId!, isActive: true, deletedAt: null },
+      select: { id: true, name: true, code: true },
+      orderBy: { name: 'asc' },
+    });
+    return sendSuccess(res, campuses, 'Campuses fetched');
+  }),
+);

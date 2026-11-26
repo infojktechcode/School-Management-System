@@ -9,6 +9,8 @@ import { ResetPassword } from './pages/ResetPassword';
 import { Placeholder } from './pages/Placeholder';
 import { NotFound } from './pages/NotFound';
 import { Profile } from './pages/Profile';
+import { StudentListPage } from './pages/students/StudentListPage';
+import { StudentProfilePage } from './pages/students/StudentProfilePage';
 
 export function App(): JSX.Element {
   return (
@@ -33,7 +35,15 @@ export function App(): JSX.Element {
           path="/students"
           element={
             <RequirePermission permission="student:read">
-              <Placeholder title="Students" />
+              <StudentListPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="/students/:id"
+          element={
+            <RequirePermission permission="student:read">
+              <StudentProfilePage />
             </RequirePermission>
           }
         />

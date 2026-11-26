@@ -1,4 +1,4 @@
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import axios, { type AxiosError, type InternalAxiosRequestConfig, type AxiosResponse } from 'axios';
 import {
   clearTokens,
   getAccessToken,
@@ -80,8 +80,20 @@ api.interceptors.response.use(
   },
 );
 
-export function unwrap<T>(response: { data: { data: T } }): T {
-  return response.data.data;
+export interface ApiResponse<T = any> {
+  success: boolean;
+  message?: string;
+  data?: T;
+  meta?: any;
+}
+
+export async function unwrap<T>(input: Promise<AxiosResponse<any>> | AxiosResponse<any>): Promise<T> {
+  const response = input instanceof Promise ? await input : input;
+  const payload = response.data;
+  if (payload && typeof payload === 'object' && 'data' in payload) {
+    return payload.data as T;
+  }
+  return payload as T;
 }
 
 export function apiErrorMessage(error: unknown): string {
