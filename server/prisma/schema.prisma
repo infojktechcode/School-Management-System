@@ -537,11 +537,13 @@ model AcademicYear {
   enrollments   StudentEnrollment[]
   teacherAssignments TeacherAssignment[]
   timetables    Timetable[]
+  deletedAt     DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   @@unique([schoolId, name])
   @@index([schoolId, isCurrent])
+  @@index([schoolId, deletedAt])
   @@map("academic_years")
 }
 
@@ -561,11 +563,13 @@ model Term {
   teacherAssignments TeacherAssignment[]
   timetables     Timetable[]
   reportCards    ReportCard[]
+  deletedAt      DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   @@unique([academicYearId, name])
   @@index([academicYearId, isCurrent])
+  @@index([academicYearId, deletedAt])
   @@map("terms")
 }
 
@@ -586,11 +590,13 @@ model ClassLevel {
   timetables   Timetable[]
   assignments  Assignment[]
   reportCards  ReportCard[]
+  deletedAt    DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   @@unique([schoolId, code])
   @@index([schoolId, levelOrder])
+  @@index([schoolId, deletedAt])
   @@map("class_levels")
 }
 
@@ -608,10 +614,12 @@ model Stream {
   teacherAssignments TeacherAssignment[]
   timetables    Timetable[]
   assignments   Assignment[]
+  deletedAt     DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   @@unique([classLevelId, code])
+  @@index([classLevelId, deletedAt])
   @@map("streams")
 }
 
