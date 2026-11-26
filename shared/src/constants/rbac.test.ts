@@ -28,6 +28,27 @@ describe('RBAC matrix', () => {
     expect(ROLE_PERMISSIONS.PARENT).not.toContain(PERMISSIONS.STUDENT_CREATE);
     expect(ROLE_PERMISSIONS.PARENT).not.toContain(PERMISSIONS.FINANCE_MANAGE);
   });
+
+  it('gives school admins full staff management', () => {
+    expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(PERMISSIONS.STAFF_CREATE);
+    expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(PERMISSIONS.STAFF_READ);
+    expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(PERMISSIONS.STAFF_UPDATE);
+    expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(PERMISSIONS.STAFF_DELETE);
+  });
+
+  it('gives class teachers no staff management permissions', () => {
+    expect(ROLE_PERMISSIONS.CLASS_TEACHER).not.toContain(PERMISSIONS.STAFF_CREATE);
+    expect(ROLE_PERMISSIONS.CLASS_TEACHER).not.toContain(PERMISSIONS.STAFF_READ);
+    expect(ROLE_PERMISSIONS.CLASS_TEACHER).not.toContain(PERMISSIONS.STAFF_UPDATE);
+    expect(ROLE_PERMISSIONS.CLASS_TEACHER).not.toContain(PERMISSIONS.STAFF_DELETE);
+  });
+
+  it('withholds staff deletion from principals', () => {
+    expect(ROLE_PERMISSIONS.PRINCIPAL).toContain(PERMISSIONS.STAFF_CREATE);
+    expect(ROLE_PERMISSIONS.PRINCIPAL).toContain(PERMISSIONS.STAFF_READ);
+    expect(ROLE_PERMISSIONS.PRINCIPAL).toContain(PERMISSIONS.STAFF_UPDATE);
+    expect(ROLE_PERMISSIONS.PRINCIPAL).not.toContain(PERMISSIONS.STAFF_DELETE);
+  });
 });
 
 describe('academic constants', () => {

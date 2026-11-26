@@ -4,6 +4,7 @@ export * from './academic.js';
 export * from './finance.js';
 export * from './attendance.js';
 export * from './examination.js';
+export * from './student.js';
 
 export interface ApiResponse<T = any> {
   success: boolean;

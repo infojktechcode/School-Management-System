@@ -499,11 +499,13 @@ model Staff {
   teacher        Teacher?
   attendances    StaffAttendance[]
   libraryTransactions LibraryTransaction[]
+  deletedAt      DateTime?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
   @@unique([schoolId, staffNumber])
   @@index([schoolId])
+  @@index([schoolId, deletedAt])
   @@map("staff")
 }
 
