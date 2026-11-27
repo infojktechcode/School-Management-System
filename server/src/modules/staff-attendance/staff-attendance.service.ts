@@ -157,6 +157,8 @@ export class StaffAttendanceService {
       if (data.status !== undefined) updateData.status = data.status;
       if (data.notes !== undefined) updateData.notes = data.notes?.trim() || null;
 
+      if (Object.keys(updateData).length === 0) return before;
+
       const record = await tx.staffAttendance.update({ where: { id }, data: updateData });
       await this.writeAuditLog(tx, {
         schoolId,

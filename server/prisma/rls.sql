@@ -8,16 +8,18 @@
 -- One live attendance record per student per date. Soft-deleted rows are
 -- excluded so a deleted date can be re-recorded. The equivalent total unique
 -- constraint is intentionally omitted from schema.prisma.
+-- Column names are quoted camelCase because Prisma does not map individual
+-- fields here (only the table names use @@map).
 drop index if exists public.attendances_student_date_live_idx;
 create unique index attendances_student_date_live_idx
-  on public.attendances (student_id, date)
-  where deleted_at is null;
+  on public.attendances ("studentId", "date")
+  where "deletedAt" is null;
 
 -- One live staff attendance record per staff member per date.
 drop index if exists public.staff_attendances_staff_date_live_idx;
 create unique index staff_attendances_staff_date_live_idx
-  on public.staff_attendances (staff_id, date)
-  where deleted_at is null;
+  on public.staff_attendances ("staffId", "date")
+  where "deletedAt" is null;
 
 create extension if not exists pgcrypto;
 

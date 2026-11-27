@@ -149,12 +149,25 @@ describe('RBAC matrix', () => {
   });
 
   it('gives staff attendance permissions to the right roles', () => {
-    expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(PERMISSIONS.STAFF_ATTENDANCE_CREATE);
-    expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(PERMISSIONS.STAFF_ATTENDANCE_DELETE);
+    for (const permission of [
+      PERMISSIONS.STAFF_ATTENDANCE_CREATE,
+      PERMISSIONS.STAFF_ATTENDANCE_READ,
+      PERMISSIONS.STAFF_ATTENDANCE_UPDATE,
+      PERMISSIONS.STAFF_ATTENDANCE_DELETE,
+      PERMISSIONS.STAFF_ATTENDANCE_BULK_CREATE,
+    ]) {
+      expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(permission);
+    }
     for (const role of ['DEPUTY_PRINCIPAL', 'TEACHER', 'BURSAR'] as const) {
       expect(ROLE_PERMISSIONS[role]).toContain(PERMISSIONS.STAFF_ATTENDANCE_READ);
-      expect(ROLE_PERMISSIONS[role]).not.toContain(PERMISSIONS.STAFF_ATTENDANCE_CREATE);
-      expect(ROLE_PERMISSIONS[role]).not.toContain(PERMISSIONS.STAFF_ATTENDANCE_DELETE);
+      for (const denied of [
+        PERMISSIONS.STAFF_ATTENDANCE_CREATE,
+        PERMISSIONS.STAFF_ATTENDANCE_UPDATE,
+        PERMISSIONS.STAFF_ATTENDANCE_DELETE,
+        PERMISSIONS.STAFF_ATTENDANCE_BULK_CREATE,
+      ]) {
+        expect(ROLE_PERMISSIONS[role]).not.toContain(denied);
+      }
     }
     expect(ROLE_PERMISSIONS.PARENT).not.toContain(PERMISSIONS.STAFF_ATTENDANCE_READ);
   });

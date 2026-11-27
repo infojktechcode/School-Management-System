@@ -77,6 +77,20 @@ describe('staff attendance routes (HTTP)', () => {
     expect(response.body).toMatchObject({ success: false, code: 'STAFF_ATTENDANCE_DUPLICATE' });
   });
 
+  it('returns 400 INVALID_TIME_RANGE for clockOut before clockIn', async () => {
+    mocks.mockPrisma.staff.findFirst.mockResolvedValue({ id: STAFF, schoolId: SCHOOL });
+    const response = await request(app).post('/api/v1/staff-attendance').send({
+      staffId: STAFF,
+      date: '2024-01-15',
+      clockIn: '17:00',
+      clockOut: '08:00',
+      status: 'PRESENT',
+    });
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({ success: false, code: 'INVALID_TIME_RANGE' });
+    expect(mocks.mockPrisma.staffAttendance.create).not.toHaveBeenCalled();
+  });
+
   it('returns 404 STAFF_NOT_FOUND', async () => {
     mocks.mockPrisma.staff.findFirst.mockResolvedValue(null);
     const response = await request(app).post('/api/v1/staff-attendance').send({
