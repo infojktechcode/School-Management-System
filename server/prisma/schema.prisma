@@ -763,11 +763,14 @@ model StaffAttendance {
   clockOut  String?
   status    StaffAttendanceStatus @default(PRESENT)
   notes     String?
+  deletedAt DateTime?
   createdAt DateTime             @default(now())
   updatedAt DateTime             @updatedAt
 
-  @@unique([staffId, date])
+  // Uniqueness of live rows is enforced by a partial index in prisma/rls.sql
+  // (staff_attendances_staff_date_live_idx), so soft-deleted rows free the slot.
   @@index([schoolId, date])
+  @@index([schoolId, deletedAt])
   @@map("staff_attendances")
 }
 

@@ -13,6 +13,12 @@ create unique index attendances_student_date_live_idx
   on public.attendances (student_id, date)
   where deleted_at is null;
 
+-- One live staff attendance record per staff member per date.
+drop index if exists public.staff_attendances_staff_date_live_idx;
+create unique index staff_attendances_staff_date_live_idx
+  on public.staff_attendances (staff_id, date)
+  where deleted_at is null;
+
 create extension if not exists pgcrypto;
 
 -- School id is carried in the Supabase JWT as a custom claim.
