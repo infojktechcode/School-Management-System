@@ -8,12 +8,13 @@ import { prisma } from '../../config/prisma.js';
 
 export class ExaminationSubjectService {
   async findAll(schoolId: string, query: ExaminationSubjectQueryDto) {
-    const { page = 1, limit = 20, examinationId } = query;
+    const { page = 1, limit = 20, examinationId, subjectId } = query;
     const skip = (page - 1) * limit;
     const where: Prisma.ExaminationSubjectWhereInput = {
       deletedAt: null,
       ...(examinationId && { examinationId }),
-      ...(schoolId && { examination: { schoolId } }),
+      ...(subjectId && { subjectId }),
+      ...(schoolId && { examination: { schoolId, deletedAt: null } }),
     };
     const [data, total] = await Promise.all([
       prisma.examinationSubject.findMany({ where, skip, take: limit, orderBy: { subjectId: 'asc' } }),
@@ -24,7 +25,7 @@ export class ExaminationSubjectService {
 
   async findById(schoolId: string, id: string) {
     return await prisma.examinationSubject.findFirst({
-      where: { id, examination: { schoolId }, deletedAt: null },
+      where: { id, examination: { schoolId, deletedAt: null }, deletedAt: null },
     });
   }
 
@@ -68,7 +69,7 @@ export class ExaminationSubjectService {
   async update(schoolId: string, id: string, data: UpdateExaminationSubjectDto, actorId: string, ip?: string) {
     return await prisma.$transaction(async (tx) => {
       const before = await tx.examinationSubject.findFirst({
-        where: { id, examination: { schoolId }, deletedAt: null },
+        where: { id, examination: { schoolId, deletedAt: null }, deletedAt: null },
       });
       if (!before) return null;
 
@@ -99,7 +100,7 @@ export class ExaminationSubjectService {
   async softDelete(schoolId: string, id: string, actorId: string, ip?: string) {
     return await prisma.$transaction(async (tx) => {
       const before = await tx.examinationSubject.findFirst({
-        where: { id, examination: { schoolId }, deletedAt: null },
+        where: { id, examination: { schoolId, deletedAt: null }, deletedAt: null },
       });
       if (!before) return false;
       await tx.examinationSubject.update({ where: { id }, data: { deletedAt: new Date() } });

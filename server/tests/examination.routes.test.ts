@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
   const mockPrisma = {
-    examination: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn() },
+    examination: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     examinationSubject: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn() },
     mark: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn() },
     academicYear: { findFirst: vi.fn() },
@@ -51,7 +51,13 @@ const TERM = '00000000-0000-0000-0000-000000000020';
 const STUDENT = '00000000-0000-0000-0000-000000000030';
 const SUBJECT = '00000000-0000-0000-0000-000000000040';
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.mockPrisma.$transaction.mockImplementation(async (cb: (tx: typeof mocks.mockPrisma) => Promise<unknown>) => cb(mocks.mockPrisma));
+  mocks.mockPrisma.examinationSubject.findFirst.mockResolvedValue({ maxMarks: 100, subjectId: SUBJECT, examinationId: '00000000-0000-0000-0000-000000000050' });
+  mocks.mockPrisma.student.findFirst.mockResolvedValue({ id: STUDENT, schoolId: SCHOOL, deletedAt: null });
+  mocks.mockPrisma.examination.updateMany.mockResolvedValue({ count: 1 });
+});
 
 describe('examination routes (HTTP)', () => {
   it('lists examinations with tenant scope', async () => {
@@ -80,7 +86,8 @@ describe('examination routes (HTTP)', () => {
 
 describe('mark routes (HTTP)', () => {
   it('returns 409 EXAM_PUBLISHED', async () => {
-    mocks.mockPrisma.examination.findFirst.mockResolvedValue({ id: '00000000-0000-0000-0000-000000000050', isPublished: true });
+    mocks.mockPrisma.examination.findFirst.mockResolvedValue({ id: '00000000-0000-0000-0000-000000000050', isPublished: true, deletedAt: null });
+    mocks.mockPrisma.examination.updateMany.mockResolvedValue({ count: 0 });
     const response = await request(app).post('/api/v1/marks').send({
       examinationId: '00000000-0000-0000-0000-000000000050',
       studentId: STUDENT, subjectId: SUBJECT, marksObtained: 80, maxMarks: 100,
@@ -90,7 +97,8 @@ describe('mark routes (HTTP)', () => {
   });
 
   it('returns 400 INVALID_MARKS', async () => {
-    mocks.mockPrisma.examination.findFirst.mockResolvedValue({ id: '00000000-0000-0000-0000-000000000050', isPublished: false });
+    mocks.mockPrisma.examination.findFirst.mockResolvedValue({ id: '00000000-0000-0000-0000-000000000050', isPublished: false, deletedAt: null });
+    mocks.mockPrisma.student.findFirst.mockResolvedValue({ id: STUDENT, schoolId: SCHOOL, deletedAt: null });
     mocks.mockPrisma.student.findFirst.mockResolvedValue({ id: STUDENT });
     mocks.mockPrisma.subject.findFirst.mockResolvedValue({ id: SUBJECT });
     mocks.mockPrisma.mark.findFirst.mockResolvedValue(null);

@@ -25,7 +25,10 @@ export const ExaminationQueryDto = z.object({
   academicYearId: z.string().uuid().optional(),
   termId: z.string().uuid().optional(),
   examType: examType.optional(),
-  isPublished: z.coerce.boolean().optional(),
+  isPublished: z.union([
+    z.boolean(),
+    z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1'),
+  ]).optional(),
 });
 export type ExaminationQueryDto = z.infer<typeof ExaminationQueryDto>;
 
@@ -46,7 +49,7 @@ export const CreateExaminationSubjectDto = z.object({
 });
 export type CreateExaminationSubjectDto = z.infer<typeof CreateExaminationSubjectDto>;
 
-export const UpdateExaminationSubjectDto = CreateExaminationSubjectDto.partial().omit({ examinationId: true });
+export const UpdateExaminationSubjectDto = CreateExaminationSubjectDto.partial().omit({ examinationId: true, subjectId: true });
 export type UpdateExaminationSubjectDto = z.infer<typeof UpdateExaminationSubjectDto>;
 
 export const CreateMarkDto = z.object({

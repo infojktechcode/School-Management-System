@@ -44,7 +44,7 @@ describe('ExaminationSubjectService', () => {
     const result = await examinationSubjectService.findAll(SCHOOL, { page: 1, limit: 20, examinationId: EXAM });
     expect(result.meta.total).toBe(1);
     expect(mocks.mockPrisma.examinationSubject.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { deletedAt: null, examinationId: EXAM, examination: { schoolId: SCHOOL } } }),
+      expect.objectContaining({ where: { deletedAt: null, examinationId: EXAM, examination: { schoolId: SCHOOL, deletedAt: null } } }),
     );
   });
 

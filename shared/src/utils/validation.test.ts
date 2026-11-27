@@ -71,6 +71,12 @@ describe('calculateGrade', () => {
     expect(calculateGrade(0)?.gradeName).toBe('E');
   });
 
+  it('maps fractional percentages to a continuous band', () => {
+    expect(calculateGrade(79.5)?.gradeName).toBe('A-');
+    expect(calculateGrade(74.5)?.gradeName).toBe('B+');
+    expect(calculateGrade(63.5 / 0.8)?.gradeName).toBe('A-'); // 79.375%
+  });
+
   it('returns undefined outside the scale', () => {
     expect(calculateGrade(101)).toBeUndefined();
     expect(calculateGrade(-1)).toBeUndefined();

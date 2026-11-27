@@ -5,7 +5,8 @@ const mocks = vi.hoisted(() => {
     mark: {
       findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn(),
     },
-    examination: { findFirst: vi.fn() },
+    examination: { findFirst: vi.fn(), updateMany: vi.fn() },
+    examinationSubject: { findFirst: vi.fn() },
     student: { findFirst: vi.fn(), findMany: vi.fn() },
     subject: { findFirst: vi.fn() },
     auditLog: { create: vi.fn() },
@@ -42,6 +43,11 @@ const baseMark = {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.mockPrisma.$transaction.mockImplementation(async (cb: (tx: typeof mocks.mockPrisma) => Promise<unknown>) => cb(mocks.mockPrisma));
+  mocks.mockPrisma.examinationSubject.findFirst.mockResolvedValue({ examinationId: EXAM, subjectId: SUBJECT, maxMarks: 100 });
+  mocks.mockPrisma.examination.updateMany.mockResolvedValue({ count: 1 });
+  mocks.mockPrisma.student.findFirst.mockResolvedValue({ id: STUDENT, schoolId: SCHOOL, deletedAt: null });
+  mocks.mockPrisma.student.findMany.mockResolvedValue([{ id: STUDENT }, { id: '00000000-0000-0000-0000-000000000021' }]);
+  mocks.mockPrisma.mark.findMany.mockResolvedValue([]);
 });
 
 function mockValidFks() {
@@ -58,7 +64,7 @@ describe('MarkService', () => {
     const result = await markService.findAll(SCHOOL, { page: 1, limit: 20, examinationId: EXAM });
     expect(result.meta.total).toBe(1);
     expect(mocks.mockPrisma.mark.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { deletedAt: null, examination: { schoolId: SCHOOL }, examinationId: EXAM } }),
+      expect.objectContaining({ where: { deletedAt: null, examination: { schoolId: SCHOOL, deletedAt: null }, examinationId: EXAM } }),
     );
   });
 
@@ -108,7 +114,8 @@ describe('MarkService', () => {
   });
 
   it('rejects writes to a published examination', async () => {
-    mocks.mockPrisma.examination.findFirst.mockResolvedValue({ ...baseExam, isPublished: true });
+    mockValidFks();
+    mocks.mockPrisma.examination.updateMany.mockResolvedValue({ count: 0 });
     await expect(markService.create(SCHOOL, {
       examinationId: EXAM, studentId: STUDENT, subjectId: SUBJECT,
       marksObtained: 82, maxMarks: 100,
@@ -162,11 +169,41 @@ describe('MarkService', () => {
 
   it('rejects whole bulk batch when a mark exceeds maximum', async () => {
     mocks.mockPrisma.examination.findFirst.mockResolvedValue(baseExam);
-    mocks.mockPrisma.subject.findFirst.mockResolvedValue({ id: SUBJECT });
     const badBulk = { ...bulk, entries: [{ studentId: STUDENT, marksObtained: 120 }] };
     await expect(markService.createBulk(SCHOOL, badBulk, ACTOR)).rejects.toMatchObject({
       statusCode: 400, code: 'INVALID_MARKS',
     });
+  });
+
+  it('rejects bulk writes to a published examination', async () => {
+    mocks.mockPrisma.examination.findFirst.mockResolvedValue(baseExam);
+    mocks.mockPrisma.examination.updateMany.mockResolvedValue({ count: 0 });
+    await expect(markService.createBulk(SCHOOL, bulk, ACTOR)).rejects.toMatchObject({
+      statusCode: 409, code: 'EXAM_PUBLISHED',
+    });
+    expect(mocks.mockPrisma.mark.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects marks for a subject not configured in the examination', async () => {
+    mocks.mockPrisma.examination.findFirst.mockResolvedValue(baseExam);
+    mocks.mockPrisma.examinationSubject.findFirst.mockResolvedValue(null);
+    await expect(markService.create(SCHOOL, {
+      examinationId: EXAM, studentId: STUDENT, subjectId: SUBJECT,
+      marksObtained: 82, maxMarks: 100,
+    }, ACTOR)).rejects.toMatchObject({ statusCode: 404, code: 'EXAMINATION_SUBJECT_NOT_FOUND' });
+  });
+
+  it('computes grade from configured maxMarks rather than client payload', async () => {
+    mocks.mockPrisma.examination.findFirst.mockResolvedValue(baseExam);
+    mocks.mockPrisma.examinationSubject.findFirst.mockResolvedValue({ examinationId: EXAM, subjectId: SUBJECT, maxMarks: 50 });
+    mocks.mockPrisma.mark.create.mockResolvedValue({ ...baseMark, maxMarks: 50, marksObtained: 40, grade: 'A', points: 12 });
+    await markService.create(SCHOOL, {
+      examinationId: EXAM, studentId: STUDENT, subjectId: SUBJECT,
+      marksObtained: 40, maxMarks: 100, // client tries to inflate by declaring maxMarks 100
+    }, ACTOR);
+    expect(mocks.mockPrisma.mark.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ maxMarks: 50, grade: 'A', points: 12 }) }),
+    );
   });
 
   it('recomputes grade on update', async () => {
@@ -180,7 +217,8 @@ describe('MarkService', () => {
   });
 
   it('rejects updates on published exams', async () => {
-    mocks.mockPrisma.mark.findFirst.mockResolvedValue({ ...baseMark, examination: { ...baseExam, isPublished: true } });
+    mocks.mockPrisma.mark.findFirst.mockResolvedValue(baseMark);
+    mocks.mockPrisma.examination.updateMany.mockResolvedValue({ count: 0 });
     await expect(markService.update(SCHOOL, baseMark.id, { marksObtained: 78 }, ACTOR))
       .rejects.toMatchObject({ statusCode: 409, code: 'EXAM_PUBLISHED' });
   });

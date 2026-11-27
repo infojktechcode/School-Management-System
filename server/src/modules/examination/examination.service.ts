@@ -91,7 +91,6 @@ export class ExaminationService {
       if (data.isPublished !== undefined) updateData.isPublished = data.isPublished;
 
       const targetYear = data.academicYearId ?? before.academicYearId;
-      const targetTerm = data.termId ?? before.termId;
       if (data.academicYearId !== undefined && data.academicYearId !== before.academicYearId) {
         await this.validateAcademicYear(schoolId, data.academicYearId, tx);
         updateData.academicYear = { connect: { id: data.academicYearId } };
