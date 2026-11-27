@@ -37,7 +37,7 @@
 ## Phase 6: Attendance & Examination Management
   - Slice 1: Student Attendance — single + bulk recording, corrections, soft delete (Complete)
   - Slice 2: Staff Attendance — clock in/out, bulk recording, corrections (Complete)
-  - Slice 3: Examinations & Marks (Upcoming)
+  - Slice 3: Examinations & Marks — exams, subjects, bulk marks, grading (Complete)
   - Slice 4: Grading & Report Cards (Upcoming)
 ## Phase 7: Fees, Finance & M-Pesa Integration (Upcoming)
 ## Phase 8: Library, Transport & Communication (Upcoming)
