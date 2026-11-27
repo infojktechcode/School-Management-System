@@ -327,6 +327,25 @@ describe('AttendanceService', () => {
       expect(mocks.mockPrisma.attendance.create).not.toHaveBeenCalled();
     });
 
+    it('rejects a batch containing the same student twice with 409 + details', async () => {
+      const duplicateBulk = {
+        ...bulkInput,
+        entries: [
+          { studentId: TEST_STUDENT_ID, status: 'PRESENT' as const },
+          { studentId: TEST_STUDENT_ID, status: 'ABSENT' as const },
+        ],
+      };
+      mocks.mockPrisma.classLevel.findFirst.mockResolvedValue(baseClassLevel);
+      mocks.mockPrisma.term.findFirst.mockResolvedValue(baseTerm);
+
+      await expect(attendanceService.createBulk(TEST_SCHOOL_ID, duplicateBulk, TEST_ACTOR_ID)).rejects.toMatchObject({
+        statusCode: 409,
+        code: 'ATTENDANCE_DUPLICATE',
+        details: { entries: ['1'] },
+      });
+      expect(mocks.mockPrisma.attendance.create).not.toHaveBeenCalled();
+    });
+
     it('rejects whole batch when one student already has attendance for the date', async () => {
       const student2 = { ...baseStudent, id: bulkInput.entries[1].studentId };
       mocks.mockPrisma.classLevel.findFirst.mockResolvedValue(baseClassLevel);

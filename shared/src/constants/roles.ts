@@ -126,7 +126,8 @@ const TEACHING_PERMISSIONS: Permission[] = [
 ];
 
 const SELF_SERVICE_PERMISSIONS: Permission[] = [
-  PERMISSIONS.ATTENDANCE_READ,
+  // ATTENDANCE_READ is intentionally absent: attendance routes are school-wide
+  // until a self-only row filter exists for parents/students.
   PERMISSIONS.MARKS_READ,
   PERMISSIONS.FINANCE_READ,
 ];

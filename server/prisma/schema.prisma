@@ -744,7 +744,8 @@ model Attendance {
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
 
-  @@unique([studentId, date])
+  // Uniqueness of live rows is enforced by a partial index in prisma/rls.sql
+  // (attendances_student_date_live_idx), so soft-deleted rows free the slot.
   @@index([schoolId, date])
   @@index([classLevelId, date])
   @@index([schoolId, deletedAt])

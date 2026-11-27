@@ -86,6 +86,28 @@ export class AttendanceService {
     const date = new Date(data.date);
     const studentIds = data.entries.map((e) => e.studentId);
 
+    // Reject repeated students within the batch before any write (or DB P2002).
+    const seen = new Set<string>();
+    const inBatchDuplicates = data.entries
+      .map((e, index) => ({ e, index }))
+      .filter(({ e }) => {
+        if (seen.has(e.studentId)) return true;
+        seen.add(e.studentId);
+        return false;
+      })
+      .map(({ index }) => index);
+    if (inBatchDuplicates.length > 0) {
+      const err = new Error('Duplicate student in attendance batch') as Error & {
+        statusCode?: number;
+        code?: string;
+        details?: Record<string, string[]>;
+      };
+      err.statusCode = 409;
+      err.code = 'ATTENDANCE_DUPLICATE';
+      err.details = { entries: inBatchDuplicates.map(String) };
+      throw err;
+    }
+
     // Validate every student in one query; report all offending indexes.
     const students = await prisma.student.findMany({
       where: { schoolId, deletedAt: null, id: { in: studentIds } },

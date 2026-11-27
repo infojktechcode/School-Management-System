@@ -5,6 +5,14 @@
 -- bypasses RLS. These policies protect the Supabase Data API (anon and
 -- authenticated keys) from cross-tenant reads and writes.
 
+-- One live attendance record per student per date. Soft-deleted rows are
+-- excluded so a deleted date can be re-recorded. The equivalent total unique
+-- constraint is intentionally omitted from schema.prisma.
+drop index if exists public.attendances_student_date_live_idx;
+create unique index attendances_student_date_live_idx
+  on public.attendances (student_id, date)
+  where deleted_at is null;
+
 create extension if not exists pgcrypto;
 
 -- School id is carried in the Supabase JWT as a custom claim.

@@ -40,8 +40,18 @@ export function tenantMiddleware(req: Request, res: Response, next: NextFunction
   return next();
 }
 
-/** Guard for handlers that depend on `req.schoolId`. */
+/**
+ * Guard for handlers that depend on `req.schoolId`.
+ *
+ * Most routers mount `authenticate` + `requireTenant` without `tenantMiddleware`.
+ * In that case fall back to the authenticated user's own school so requests are
+ * not rejected with 400. A school explicitly resolved by `tenantMiddleware`
+ * (including a SUPER_ADMIN's `x-school-id`) always takes precedence.
+ */
 export function requireTenant(req: Request, res: Response, next: NextFunction): void | Response {
+  if (!req.schoolId && req.user?.schoolId) {
+    req.schoolId = req.user.schoolId;
+  }
   if (!req.schoolId) {
     return sendError(res, 400, 'A school context is required');
   }
