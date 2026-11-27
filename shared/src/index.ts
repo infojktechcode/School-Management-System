@@ -8,3 +8,4 @@ export * from './dtos/enrollment.js';
 export * from './dtos/staff.js';
 export * from './dtos/academic.js';
 export * from './dtos/timetable.js';
+export * from './dtos/attendance.js';

@@ -138,6 +138,25 @@ describe('RBAC matrix', () => {
     expect(ROLE_PERMISSIONS.BURSAR).not.toContain(PERMISSIONS.TIMETABLE_READ);
     expect(ROLE_PERMISSIONS.BURSAR).not.toContain(PERMISSIONS.TIMETABLE_ENTRY_READ);
   });
+
+  // Attendance permissions
+  it('gives school admins all attendance permissions', () => {
+    expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(PERMISSIONS.ATTENDANCE_CREATE);
+    expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(PERMISSIONS.ATTENDANCE_READ);
+    expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(PERMISSIONS.ATTENDANCE_UPDATE);
+    expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(PERMISSIONS.ATTENDANCE_DELETE);
+    expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(PERMISSIONS.ATTENDANCE_BULK_CREATE);
+  });
+
+  it('gives academic leads and teachers attendance write access but not delete', () => {
+    for (const role of ['DEPUTY_PRINCIPAL', 'TEACHER'] as const) {
+      expect(ROLE_PERMISSIONS[role]).toContain(PERMISSIONS.ATTENDANCE_CREATE);
+      expect(ROLE_PERMISSIONS[role]).toContain(PERMISSIONS.ATTENDANCE_BULK_CREATE);
+      expect(ROLE_PERMISSIONS[role]).toContain(PERMISSIONS.ATTENDANCE_READ);
+      expect(ROLE_PERMISSIONS[role]).toContain(PERMISSIONS.ATTENDANCE_UPDATE);
+      expect(ROLE_PERMISSIONS[role]).not.toContain(PERMISSIONS.ATTENDANCE_DELETE);
+    }
+  });
 });
 
 describe('academic constants', () => {
