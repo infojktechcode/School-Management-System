@@ -52,7 +52,17 @@ export function errorHandler(
   if (res.headersSent) return next(error);
 
   if (error instanceof AppError) {
-    return sendError(res, error.statusCode, error.message, error.details);
+    return sendError(res, error.statusCode, error.message, error.details, error.code);
+  }
+
+  // Services throw plain Error objects decorated with statusCode/code (e.g. duplicate
+  // and conflict errors). Honour them so clients receive the correct status + code.
+  if (
+    error instanceof Error &&
+    typeof (error as Error & { statusCode?: unknown }).statusCode === 'number'
+  ) {
+    const coded = error as Error & { statusCode: number; code?: string; details?: Record<string, string[]> };
+    return sendError(res, coded.statusCode, error.message, coded.details, coded.code);
   }
 
   if (error instanceof ZodError) {

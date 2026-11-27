@@ -230,7 +230,7 @@ describe('TimetableEntryService', () => {
       expect(result).toEqual(baseEntry);
       expect(mocks.mockPrisma.timetableEntry.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: baseEntry.id, timetable: { schoolId: TEST_SCHOOL_ID }, deletedAt: null },
+          where: { id: baseEntry.id, timetable: { schoolId: TEST_SCHOOL_ID, deletedAt: null }, deletedAt: null },
           include: expect.any(Object),
         }),
       );
@@ -432,6 +432,17 @@ describe('TimetableEntryService', () => {
         statusCode: 409,
         code: 'TEACHER_CONFLICT',
       });
+      expect(mocks.mockPrisma.timetableEntry.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            teacherId: TEST_TEACHER_ID,
+            dayOfWeek: 1,
+            period: 1,
+            timetable: { schoolId: TEST_SCHOOL_ID, termId: TEST_TERM_ID, deletedAt: null },
+            deletedAt: null,
+          }),
+        }),
+      );
       expect(mocks.mockPrisma.timetableEntry.create).not.toHaveBeenCalled();
     });
 

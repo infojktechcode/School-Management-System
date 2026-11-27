@@ -21,8 +21,9 @@ export function successResponse<T>(
 export function errorResponse(
   message: string,
   errors?: Record<string, string[]>,
+  code?: string,
 ): ApiResponse<never> {
-  return { success: false, message, error: message, errors };
+  return { success: false, message, error: message, code, errors };
 }
 
 export function sendSuccess<T>(
@@ -44,8 +45,9 @@ export function sendError(
   statusCode: number,
   message: string,
   errors?: Record<string, string[]>,
+  code?: string,
 ): Response {
-  return res.status(statusCode).json(errorResponse(message, errors));
+  return res.status(statusCode).json(errorResponse(message, errors, code));
 }
 
 export function sendPaginated<T>(

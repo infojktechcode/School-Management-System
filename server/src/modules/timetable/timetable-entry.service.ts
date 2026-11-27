@@ -46,7 +46,7 @@ export class TimetableEntryService {
 
   async findById(schoolId: string, id: string) {
     const entry = await prisma.timetableEntry.findFirst({
-      where: { id, timetable: { schoolId }, deletedAt: null },
+      where: { id, timetable: { schoolId, deletedAt: null }, deletedAt: null },
       include: {
         timetable: {
           include: {
@@ -121,7 +121,7 @@ export class TimetableEntryService {
 
     return await prisma.$transaction(async (tx) => {
       // Conflict detection: Teacher, Room, Stream
-      await this.checkConflicts(tx, timetable.termId, dayOfWeek, period, {
+      await this.checkConflicts(tx, schoolId, timetable.termId, dayOfWeek, period, {
         teacherId,
         room,
         streamId: timetable.streamId,
@@ -158,7 +158,7 @@ export class TimetableEntryService {
   async update(schoolId: string, id: string, data: UpdateTimetableEntryDto, actorId: string, ip?: string) {
     return await prisma.$transaction(async (tx) => {
       const before = await tx.timetableEntry.findFirst({
-        where: { id, timetable: { schoolId }, deletedAt: null },
+        where: { id, timetable: { schoolId, deletedAt: null }, deletedAt: null },
         include: { timetable: { include: { term: true } } },
       });
       if (!before) return null;
@@ -209,7 +209,7 @@ export class TimetableEntryService {
       }
 
       // Conflict detection (exclude current entry)
-      await this.checkConflicts(tx, timetable.termId, dayOfWeek, period, {
+      await this.checkConflicts(tx, schoolId, timetable.termId, dayOfWeek, period, {
         teacherId,
         room,
         streamId: timetable.streamId,
@@ -254,7 +254,7 @@ export class TimetableEntryService {
   async softDelete(schoolId: string, id: string, actorId: string, ip?: string) {
     return await prisma.$transaction(async (tx) => {
       const before = await tx.timetableEntry.findFirst({
-        where: { id, timetable: { schoolId }, deletedAt: null },
+        where: { id, timetable: { schoolId, deletedAt: null }, deletedAt: null },
       });
       if (!before) return false;
 
@@ -279,6 +279,7 @@ export class TimetableEntryService {
 
   private async checkConflicts(
     tx: any,
+    schoolId: string,
     termId: string,
     dayOfWeek: number,
     period: number,
@@ -298,7 +299,7 @@ export class TimetableEntryService {
           teacherId,
           dayOfWeek,
           period,
-          timetable: { termId, deletedAt: null },
+          timetable: { schoolId, termId, deletedAt: null },
           deletedAt: null,
           ...(excludeEntryId && { NOT: { id: excludeEntryId } }),
         },
@@ -319,7 +320,7 @@ export class TimetableEntryService {
           room,
           dayOfWeek,
           period,
-          timetable: { termId, deletedAt: null },
+          timetable: { schoolId, termId, deletedAt: null },
           deletedAt: null,
           ...(excludeEntryId && { NOT: { id: excludeEntryId } }),
         },
@@ -339,7 +340,7 @@ export class TimetableEntryService {
         where: {
           dayOfWeek,
           period,
-          timetable: { termId, streamId, deletedAt: null },
+          timetable: { schoolId, termId, streamId, deletedAt: null },
           deletedAt: null,
           ...(excludeEntryId && { NOT: { id: excludeEntryId } }),
         },

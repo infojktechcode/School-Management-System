@@ -425,7 +425,27 @@ describe('TimetableService', () => {
         statusCode: 409,
         code: 'TIMETABLE_DUPLICATE',
       });
+      expect(mocks.mockPrisma.timetable.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ schoolId: TEST_SCHOOL_ID, name: input.name, deletedAt: null }),
+        }),
+      );
       expect(mocks.mockPrisma.timetable.create).not.toHaveBeenCalled();
+    });
+
+    it('allows unnamed timetables to coexist (no duplicate check when name is absent)', async () => {
+      const input = {
+        academicYearId: TEST_ACADEMIC_YEAR_ID,
+        termId: TEST_TERM_ID,
+      };
+      mocks.mockPrisma.academicYear.findFirst.mockResolvedValue(baseAcademicYear);
+      mocks.mockPrisma.term.findFirst.mockResolvedValue(baseTerm);
+      mocks.mockPrisma.timetable.create.mockResolvedValue({ ...baseTimetable, name: null });
+      mocks.mockPrisma.auditLog.create.mockResolvedValue({});
+
+      await timetableService.create(TEST_SCHOOL_ID, input, TEST_ACTOR_ID);
+      expect(mocks.mockPrisma.timetable.findFirst).not.toHaveBeenCalled();
+      expect(mocks.mockPrisma.timetable.create).toHaveBeenCalled();
     });
   });
 
@@ -532,6 +552,48 @@ describe('TimetableService', () => {
 
       const result = await timetableService.update(TEST_SCHOOL_ID, baseTimetable.id, { name: 'X' }, TEST_ACTOR_ID);
       expect(result).toBeNull();
+    });
+
+    it('validates the existing term against a newly provided academicYearId', async () => {
+      const existing = { ...baseTimetable };
+      const newYearId = '00000000-0000-0000-0000-000000000011';
+      const newYear = { ...baseAcademicYear, id: newYearId };
+
+      mocks.mockPrisma.timetable.findFirst.mockResolvedValue(existing);
+      mocks.mockPrisma.academicYear.findFirst.mockResolvedValue(newYear);
+      mocks.mockPrisma.term.findFirst.mockResolvedValue(null); // existing term not in new year
+
+      await expect(
+        timetableService.update(TEST_SCHOOL_ID, baseTimetable.id, { academicYearId: newYearId }, TEST_ACTOR_ID),
+      ).rejects.toMatchObject({ statusCode: 404, code: 'TERM_NOT_FOUND_IN_ACADEMIC_YEAR' });
+      expect(mocks.mockPrisma.term.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: baseTimetable.termId, academicYearId: newYearId }),
+        }),
+      );
+    });
+
+    it('allows a successful academicYearId change when the term belongs to the new year', async () => {
+      const existing = { ...baseTimetable };
+      const newYearId = '00000000-0000-0000-0000-000000000011';
+      const newYear = { ...baseAcademicYear, id: newYearId };
+      const updated = { ...baseTimetable, academicYearId: newYearId };
+
+      mocks.mockPrisma.timetable.findFirst
+        .mockResolvedValueOnce(existing) // find existing
+        .mockResolvedValueOnce(null);     // duplicate check in new scope
+      mocks.mockPrisma.academicYear.findFirst.mockResolvedValue(newYear);
+      mocks.mockPrisma.term.findFirst.mockResolvedValue(baseTerm);
+      mocks.mockPrisma.timetable.update.mockResolvedValue(updated);
+      mocks.mockPrisma.auditLog.create.mockResolvedValue({});
+
+      const result = await timetableService.update(TEST_SCHOOL_ID, baseTimetable.id, { academicYearId: newYearId }, TEST_ACTOR_ID);
+      expect(result?.academicYearId).toBe(newYearId);
+      expect(mocks.mockPrisma.timetable.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ academicYear: { connect: { id: newYearId } } }),
+        }),
+      );
     });
   });
 

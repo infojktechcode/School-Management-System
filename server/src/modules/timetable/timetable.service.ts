@@ -107,22 +107,26 @@ export class TimetableService {
       }
     }
 
-    // Check for duplicate name within the same term/academicYear/classLevel/stream
-    const existing = await prisma.timetable.findFirst({
-      where: {
-        schoolId,
-        termId,
-        academicYearId,
-        classLevelId,
-        streamId,
-        name,
-      },
-    });
-    if (existing) {
-      const err = new Error('Timetable name already exists for this term/class level/stream combination') as Error & { statusCode?: number; code?: string };
-      err.statusCode = 409;
-      err.code = 'TIMETABLE_DUPLICATE';
-      throw err;
+    // Check for duplicate name within the same term/academicYear/classLevel/stream.
+    // Unnamed timetables are allowed to coexist; soft-deleted rows must not block reuse.
+    if (name) {
+      const existing = await prisma.timetable.findFirst({
+        where: {
+          schoolId,
+          termId,
+          academicYearId,
+          classLevelId,
+          streamId,
+          name,
+          deletedAt: null,
+        },
+      });
+      if (existing) {
+        const err = new Error('Timetable name already exists for this term/class level/stream combination') as Error & { statusCode?: number; code?: string };
+        err.statusCode = 409;
+        err.code = 'TIMETABLE_DUPLICATE';
+        throw err;
+      }
     }
 
     return await prisma.$transaction(async (tx) => {
@@ -156,18 +160,24 @@ export class TimetableService {
       const before = await tx.timetable.findFirst({ where: { id, schoolId, deletedAt: null } });
       if (!before) return null;
 
-      const updateData: Prisma.TimetableUpdateInput = { ...data };
+      // Relation scalar IDs are not valid in Prisma's UpdateInput — they are applied
+      // via `connect`/`disconnect` below after FK validation.
+      const { academicYearId: _ay, termId: _t, classLevelId: _cl, streamId: _s, ...scalars } = data;
+      const updateData: Prisma.TimetableUpdateInput = { ...scalars };
       if (data.name !== undefined) {
         updateData.name = data.name?.trim() ?? null;
+      }
+      if (typeof updateData.name === 'string' && updateData.name.length > 0) {
         // Check for duplicate on update
         const dup = await tx.timetable.findFirst({
           where: {
             schoolId,
-            termId: data.termId ?? before.termId,
-            academicYearId: data.academicYearId ?? before.academicYearId,
-            classLevelId: data.classLevelId ?? before.classLevelId,
-            streamId: data.streamId ?? before.streamId,
+            termId: data.termId !== undefined ? data.termId : before.termId,
+            academicYearId: data.academicYearId !== undefined ? data.academicYearId : before.academicYearId,
+            classLevelId: data.classLevelId !== undefined ? data.classLevelId : before.classLevelId,
+            streamId: data.streamId !== undefined ? data.streamId : before.streamId,
             name: updateData.name as string,
+            deletedAt: null,
             NOT: { id },
           },
         });
@@ -195,11 +205,17 @@ export class TimetableService {
         updateData.academicYear = { connect: { id: data.academicYearId } };
       }
 
-      // Validate termId if provided
-      let targetTermId = before.termId;
-      if (data.termId && data.termId !== before.termId) {
+      // Resolve the effective term. When either the year or the term changes,
+      // the effective term MUST belong to the effective academic year — this
+      // keeps the year/term invariant intact and prevents a stale termId when
+      // only academicYearId is patched.
+      const targetTermId = data.termId !== undefined ? data.termId : before.termId;
+      const scopeChanged =
+        (data.academicYearId !== undefined && data.academicYearId !== before.academicYearId) ||
+        (data.termId !== undefined && data.termId !== before.termId);
+      if (scopeChanged) {
         const term = await tx.term.findFirst({
-          where: { id: data.termId, academicYearId: targetAcademicYearId, deletedAt: null },
+          where: { id: targetTermId, academicYearId: targetAcademicYearId, deletedAt: null },
         });
         if (!term) {
           const err = new Error('Term not found in this academic year') as Error & { statusCode?: number; code?: string };
@@ -207,8 +223,9 @@ export class TimetableService {
           err.code = 'TERM_NOT_FOUND_IN_ACADEMIC_YEAR';
           throw err;
         }
-        targetTermId = data.termId;
-        updateData.term = { connect: { id: data.termId } };
+        if (data.termId !== undefined) {
+          updateData.term = { connect: { id: data.termId } };
+        }
       }
 
       // Validate classLevelId if provided
@@ -266,22 +283,26 @@ export class TimetableService {
         (data.classLevelId !== undefined && data.classLevelId !== before.classLevelId) ||
         (data.streamId !== undefined && data.streamId !== before.streamId)
       ) {
-        const dup = await tx.timetable.findFirst({
-          where: {
-            schoolId,
-            termId: targetTermId,
-            academicYearId: targetAcademicYearId,
-            classLevelId: targetClassLevelId,
-            streamId: targetStreamId,
-            name: updateData.name as string ?? before.name,
-            NOT: { id },
-          },
-        });
-        if (dup) {
-          const err = new Error('Timetable name already exists for this term/class level/stream combination') as Error & { statusCode?: number; code?: string };
-          err.statusCode = 409;
-          err.code = 'TIMETABLE_DUPLICATE';
-          throw err;
+        const effectiveName = typeof updateData.name === 'string' ? updateData.name : before.name;
+        if (effectiveName) {
+          const dup = await tx.timetable.findFirst({
+            where: {
+              schoolId,
+              termId: targetTermId,
+              academicYearId: targetAcademicYearId,
+              classLevelId: targetClassLevelId,
+              streamId: targetStreamId,
+              name: effectiveName,
+              deletedAt: null,
+              NOT: { id },
+            },
+          });
+          if (dup) {
+            const err = new Error('Timetable name already exists for this term/class level/stream combination') as Error & { statusCode?: number; code?: string };
+            err.statusCode = 409;
+            err.code = 'TIMETABLE_DUPLICATE';
+            throw err;
+          }
         }
       }
 
