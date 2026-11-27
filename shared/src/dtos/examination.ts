@@ -29,6 +29,14 @@ export const ExaminationQueryDto = z.object({
 });
 export type ExaminationQueryDto = z.infer<typeof ExaminationQueryDto>;
 
+export const ExaminationSubjectQueryDto = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  examinationId: z.string().uuid().optional(),
+  subjectId: z.string().uuid().optional(),
+});
+export type ExaminationSubjectQueryDto = z.infer<typeof ExaminationSubjectQueryDto>;
+
 export const CreateExaminationSubjectDto = z.object({
   examinationId: z.string().uuid(),
   subjectId: z.string().uuid(),
