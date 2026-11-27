@@ -32,6 +32,12 @@ create unique index marks_exam_student_subject_live_idx
   on public.marks ("examinationId", "studentId", "subjectId")
   where "deletedAt" is null;
 
+-- One live report card per student per term.
+drop index if exists public.report_cards_student_term_live_idx;
+create unique index report_cards_student_term_live_idx
+  on public.report_cards ("studentId", "termId")
+  where "deletedAt" is null;
+
 create extension if not exists pgcrypto;
 
 -- School id is carried in the Supabase JWT as a custom claim.

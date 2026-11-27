@@ -148,6 +148,17 @@ describe('RBAC matrix', () => {
     expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(PERMISSIONS.ATTENDANCE_BULK_CREATE);
   });
 
+  it('gives grading and report card permissions to the right roles', () => {
+    expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(PERMISSIONS.GRADING_SYSTEM_CREATE);
+    expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(PERMISSIONS.REPORT_CARD_PUBLISH);
+    expect(ROLE_PERMISSIONS.DEPUTY_PRINCIPAL).toContain(PERMISSIONS.REPORT_CARD_GENERATE);
+    expect(ROLE_PERMISSIONS.DEPUTY_PRINCIPAL).not.toContain(PERMISSIONS.REPORT_CARD_DELETE);
+    expect(ROLE_PERMISSIONS.TEACHER).toContain(PERMISSIONS.REPORT_CARD_GENERATE);
+    expect(ROLE_PERMISSIONS.TEACHER).not.toContain(PERMISSIONS.GRADING_SYSTEM_CREATE);
+    expect(ROLE_PERMISSIONS.BURSAR).toContain(PERMISSIONS.REPORT_CARD_READ);
+    expect(ROLE_PERMISSIONS.PARENT).not.toContain(PERMISSIONS.REPORT_CARD_READ);
+  });
+
   it('gives examination and mark permissions to the right roles', () => {
     const adminExams = [
       PERMISSIONS.EXAMINATION_CREATE,

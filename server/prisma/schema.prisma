@@ -845,10 +845,12 @@ model GradingSystem {
   isDefault Boolean        @default(false)
   isCbc     Boolean        @default(false)
   scales    GradingScale[]
+  deletedAt DateTime?
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
 
   @@unique([schoolId, name])
+  @@index([schoolId, deletedAt])
   @@map("grading_systems")
 }
 
@@ -861,9 +863,11 @@ model GradingScale {
   maxMarks       Decimal       @db.Decimal(5, 2)
   points         Int
   remarks        String?
+  deletedAt      DateTime?
   createdAt      DateTime      @default(now())
 
   @@unique([gradingSystemId, gradeName])
+  @@index([gradingSystemId, deletedAt])
   @@map("grading_scales")
 }
 
@@ -883,11 +887,13 @@ model ReportCard {
   teacherRemarks String?
   principalRemarks String?
   publishedAt    DateTime?
+  deletedAt      DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  @@unique([studentId, termId])
+  // Live-row uniqueness via partial index in prisma/rls.sql
   @@index([schoolId, termId])
+  @@index([schoolId, deletedAt])
   @@map("report_cards")
 }
 
