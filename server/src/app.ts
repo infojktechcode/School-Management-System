@@ -19,6 +19,8 @@ import { academicYearRoutes } from './modules/academic/academic-year.routes.js';
 import { termRoutes } from './modules/academic/term.routes.js';
 import { classLevelRoutes } from './modules/academic/class-level.routes.js';
 import { streamRoutes } from './modules/academic/stream.routes.js';
+import { timetableRoutes } from './modules/timetable/timetable.routes.js';
+import { timetableEntryRoutes } from './modules/timetable/timetable-entry.routes.js';
 import { logger } from './utils/logger.js';
 
 export function createApp(): Express {
@@ -71,6 +73,8 @@ export function createApp(): Express {
   app.use('/api/v1/terms', termRoutes);
   app.use('/api/v1/class-levels', classLevelRoutes);
   app.use('/api/v1/streams', streamRoutes);
+  app.use('/api/v1/timetables', timetableRoutes);
+  app.use('/api/v1/timetable-entries', timetableEntryRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
