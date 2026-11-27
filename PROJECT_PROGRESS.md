@@ -31,9 +31,9 @@
 ## Phase 2: Student Management Module (Complete)
 ## Phase 3: Parent & Guardian Management (Complete)
 ## Phase 4: Teacher & Staff Management (Complete)
-## Phase 5: Academic Management & Timetable
+## Phase 5: Academic Management & Timetable (Complete)
   - Slice 1: Academic Calendar — AcademicYear, Term, ClassLevel, Stream (Complete)
-  - Slice 2: Timetable (Upcoming)
+  - Slice 2: Timetable — Timetable, TimetableEntry, conflict detection (Complete)
 ## Phase 6: Attendance & Examination Management (Upcoming)
 ## Phase 7: Fees, Finance & M-Pesa Integration (Upcoming)
 ## Phase 8: Library, Transport & Communication (Upcoming)
