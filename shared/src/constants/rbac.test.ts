@@ -126,14 +126,15 @@ describe('RBAC matrix', () => {
     expect(ROLE_PERMISSIONS.DEPUTY_PRINCIPAL).not.toContain(PERMISSIONS.TIMETABLE_ENTRY_DELETE);
   });
 
-  it('gives teachers read-only access to timetable and timetable entries', () => {
+  it('gives teachers read-only access to timetable and entries', () => {
     expect(ROLE_PERMISSIONS.TEACHER).toContain(PERMISSIONS.TIMETABLE_READ);
     expect(ROLE_PERMISSIONS.TEACHER).toContain(PERMISSIONS.TIMETABLE_ENTRY_READ);
     expect(ROLE_PERMISSIONS.TEACHER).not.toContain(PERMISSIONS.TIMETABLE_CREATE);
-    expect(ROLE_PERMISSIONS.TEACHER).not.toContain(PERMISSIONS.TIMETABLE_ENTRY_CREATE);
+    expect(ROLE_PERMISSIONS.TEACHER).not.toContain(PERMISSIONS.TIMETABLE_UPDATE);
+    expect(ROLE_PERMISSIONS.TEACHER).not.toContain(PERMISSIONS.TIMETABLE_DELETE);
   });
 
-  it('gives bursars no timetable permissions', () => {
+  it('withholds timetable permissions from bursars', () => {
     expect(ROLE_PERMISSIONS.BURSAR).not.toContain(PERMISSIONS.TIMETABLE_READ);
     expect(ROLE_PERMISSIONS.BURSAR).not.toContain(PERMISSIONS.TIMETABLE_ENTRY_READ);
   });

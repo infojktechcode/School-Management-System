@@ -1107,7 +1107,6 @@ model TimetableEntry {
   createdAt   DateTime  @default(now())
 
   @@unique([timetableId, dayOfWeek, period])
-  @@index([timetableId, deletedAt])
   @@map("timetable_entries")
 }
 
