@@ -4,7 +4,7 @@ import { prisma } from '../../config/prisma.js';
 
 export class AcademicYearService {
   async findAll(schoolId: string, query: AcademicYearQueryDto) {
-    const { page, limit, search, isCurrent } = query;
+    const { page = 1, limit = 20, search, isCurrent } = query;
     const skip = (page - 1) * limit;
 
     const where: Prisma.AcademicYearWhereInput = {

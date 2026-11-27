@@ -15,6 +15,10 @@ import { staffRoutes } from './modules/staff/staff.routes.js';
 import { studentRoutes } from './modules/students/student.routes.js';
 import { guardianRoutes } from './modules/students/guardian.routes.js';
 import { enrollmentRoutes } from './modules/students/enrollment.routes.js';
+import { academicYearRoutes } from './modules/academic/academic-year.routes.js';
+import { termRoutes } from './modules/academic/term.routes.js';
+import { classLevelRoutes } from './modules/academic/class-level.routes.js';
+import { streamRoutes } from './modules/academic/stream.routes.js';
 import { logger } from './utils/logger.js';
 
 export function createApp(): Express {
@@ -63,6 +67,10 @@ export function createApp(): Express {
   app.use('/api/v1/students', studentRoutes);
   app.use('/api/v1/guardians', guardianRoutes);
   app.use('/api/v1/enrollments', enrollmentRoutes);
+  app.use('/api/v1/academic-years', academicYearRoutes);
+  app.use('/api/v1/terms', termRoutes);
+  app.use('/api/v1/class-levels', classLevelRoutes);
+  app.use('/api/v1/streams', streamRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

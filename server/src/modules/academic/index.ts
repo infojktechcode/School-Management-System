@@ -1,0 +1,12 @@
+export * from './academic-year.service.js';
+export * from './term.service.js';
+export * from './class-level.service.js';
+export * from './stream.service.js';
+export * from './academic-year.controller.js';
+export * from './term.controller.js';
+export * from './class-level.controller.js';
+export * from './stream.controller.js';
+export { academicYearRoutes } from './academic-year.routes.js';
+export { termRoutes } from './term.routes.js';
+export { classLevelRoutes } from './class-level.routes.js';
+export { streamRoutes } from './stream.routes.js';
