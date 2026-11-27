@@ -21,6 +21,17 @@ create unique index staff_attendances_staff_date_live_idx
   on public.staff_attendances ("staffId", "date")
   where "deletedAt" is null;
 
+-- One live subject per examination; one live mark per exam/student/subject.
+drop index if exists public.examination_subjects_exam_subject_live_idx;
+create unique index examination_subjects_exam_subject_live_idx
+  on public.examination_subjects ("examinationId", "subjectId")
+  where "deletedAt" is null;
+
+drop index if exists public.marks_exam_student_subject_live_idx;
+create unique index marks_exam_student_subject_live_idx
+  on public.marks ("examinationId", "studentId", "subjectId")
+  where "deletedAt" is null;
+
 create extension if not exists pgcrypto;
 
 -- School id is carried in the Supabase JWT as a custom claim.

@@ -10,3 +10,4 @@ export * from './dtos/academic.js';
 export * from './dtos/timetable.js';
 export * from './dtos/attendance.js';
 export * from './dtos/staff-attendance.js';
+export * from './dtos/examination.js';

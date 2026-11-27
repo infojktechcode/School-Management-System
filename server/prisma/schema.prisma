@@ -789,10 +789,12 @@ model Examination {
   isPublished    Boolean  @default(false)
   subjects       ExaminationSubject[]
   marks          Mark[]
+  deletedAt      DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   @@index([schoolId, termId])
+  @@index([schoolId, deletedAt])
   @@map("examinations")
 }
 
@@ -805,9 +807,10 @@ model ExaminationSubject {
   maxMarks      Int         @default(100)
   passMarks     Int         @default(40)
   examDate      DateTime?
+  deletedAt     DateTime?
   createdAt     DateTime    @default(now())
 
-  @@unique([examinationId, subjectId])
+  // Live-row uniqueness via partial index in prisma/rls.sql
   @@map("examination_subjects")
 }
 
@@ -825,10 +828,11 @@ model Mark {
   points        Int?
   remarks       String?
   recordedBy    String?     @db.Uuid
+  deletedAt     DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
-  @@unique([examinationId, studentId, subjectId])
+  // Live-row uniqueness via partial index in prisma/rls.sql
   @@index([studentId])
   @@map("marks")
 }
