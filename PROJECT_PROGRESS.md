@@ -28,10 +28,12 @@
 | `pnpm --filter server db:generate` | Prisma client generated |
 | Live Supabase push | Blocked — database host unreachable from the development sandbox |
 
-## Phase 2: Student Management Module (Upcoming)
-## Phase 3: Parent & Guardian Management (Upcoming)
-## Phase 4: Teacher & Staff Management (Upcoming)
-## Phase 5: Academic Management & Timetable (Upcoming)
+## Phase 2: Student Management Module (Complete)
+## Phase 3: Parent & Guardian Management (Complete)
+## Phase 4: Teacher & Staff Management (Complete)
+## Phase 5: Academic Management & Timetable
+  - Slice 1: Academic Calendar — AcademicYear, Term, ClassLevel, Stream (Complete)
+  - Slice 2: Timetable (Upcoming)
 ## Phase 6: Attendance & Examination Management (Upcoming)
 ## Phase 7: Fees, Finance & M-Pesa Integration (Upcoming)
 ## Phase 8: Library, Transport & Communication (Upcoming)

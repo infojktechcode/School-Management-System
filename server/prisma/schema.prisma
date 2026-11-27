@@ -1081,10 +1081,12 @@ model Timetable {
   stream         Stream?  @relation(fields: [streamId], references: [id])
   name           String?
   entries        TimetableEntry[]
+  deletedAt      DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   @@index([schoolId, termId])
+  @@index([schoolId, deletedAt])
   @@map("timetables")
 }
 
@@ -1101,9 +1103,11 @@ model TimetableEntry {
   teacherId   String?   @db.Uuid
   teacher     Teacher?  @relation(fields: [teacherId], references: [id])
   room        String?
+  deletedAt   DateTime?
   createdAt   DateTime  @default(now())
 
   @@unique([timetableId, dayOfWeek, period])
+  @@index([timetableId, deletedAt])
   @@map("timetable_entries")
 }
 

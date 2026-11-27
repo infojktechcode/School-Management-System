@@ -30,6 +30,16 @@ export const PERMISSIONS = {
   STREAM_UPDATE: 'stream:update',
   STREAM_DELETE: 'stream:delete',
 
+  // Timetable
+  TIMETABLE_CREATE: 'timetable:create',
+  TIMETABLE_READ: 'timetable:read',
+  TIMETABLE_UPDATE: 'timetable:update',
+  TIMETABLE_DELETE: 'timetable:delete',
+  TIMETABLE_ENTRY_CREATE: 'timetable_entry:create',
+  TIMETABLE_ENTRY_READ: 'timetable_entry:read',
+  TIMETABLE_ENTRY_UPDATE: 'timetable_entry:update',
+  TIMETABLE_ENTRY_DELETE: 'timetable_entry:delete',
+
   // Academics
   ACADEMIC_MANAGE: 'academic:manage',
   TIMETABLE_MANAGE: 'timetable:manage',
@@ -92,6 +102,16 @@ export const PERMISSION_GROUPS: Record<string, Permission[]> = {
     PERMISSIONS.STREAM_READ,
     PERMISSIONS.STREAM_UPDATE,
     PERMISSIONS.STREAM_DELETE,
+  ],
+  timetable: [
+    PERMISSIONS.TIMETABLE_CREATE,
+    PERMISSIONS.TIMETABLE_READ,
+    PERMISSIONS.TIMETABLE_UPDATE,
+    PERMISSIONS.TIMETABLE_DELETE,
+    PERMISSIONS.TIMETABLE_ENTRY_CREATE,
+    PERMISSIONS.TIMETABLE_ENTRY_READ,
+    PERMISSIONS.TIMETABLE_ENTRY_UPDATE,
+    PERMISSIONS.TIMETABLE_ENTRY_DELETE,
   ],
   academics: [PERMISSIONS.ACADEMIC_MANAGE, PERMISSIONS.TIMETABLE_MANAGE],
   attendance: [PERMISSIONS.ATTENDANCE_RECORD, PERMISSIONS.ATTENDANCE_READ],
