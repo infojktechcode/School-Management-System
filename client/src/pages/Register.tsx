@@ -38,7 +38,7 @@ export function Register(): JSX.Element {
     setServerError(null);
     try {
       const response = await api.post('/auth/register', values);
-      const result = unwrap<RegisterResult>(response);
+      const result = await unwrap<RegisterResult>(response);
       setTokens(result.tokens);
       if (values.schoolId) setSelectedSchoolId(values.schoolId);
       navigate('/dashboard', { replace: true });

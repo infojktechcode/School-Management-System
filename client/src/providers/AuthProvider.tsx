@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
 
     try {
       const response = await api.get('/auth/me');
-      setUser(unwrap<UserProfile>(response));
+      setUser(await unwrap<UserProfile>(response));
     } catch {
       clearTokens();
       setUser(null);
@@ -79,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
 
   const login = useCallback(async (email: string, password: string) => {
     const response = await api.post('/auth/login', { email, password });
-    const result = unwrap<LoginResult>(response);
+    const result = await unwrap<LoginResult>(response);
 
     setTokens(result.tokens);
     if (result.user.schoolId) setSelectedSchoolId(result.user.schoolId);
