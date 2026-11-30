@@ -53,6 +53,8 @@ beforeEach(() => {
   mocks.mockPrisma.$transaction.mockImplementation(
     async (cb: (tx: typeof mocks.mockPrisma) => Promise<unknown>) => cb(mocks.mockPrisma),
   );
+  mocks.mockPrisma.feeCategory.findFirst.mockResolvedValue({ id: UUID(11), schoolId: SCHOOL, deletedAt: null });
+  mocks.mockPrisma.studentInvoice.findMany.mockResolvedValue([]);
 });
 
 describe('InvoiceService', () => {
@@ -304,6 +306,80 @@ describe('InvoiceItemService', () => {
           invoice: expect.objectContaining({ schoolId: SCHOOL, deletedAt: null }),
         }),
       }),
+    );
+  });
+});
+
+describe('Final review fixes', () => {
+  it('numbers auto invoices from the maximum existing suffix, not the row count', async () => {
+    mocks.mockPrisma.student.findFirst.mockResolvedValue({ id: UUID(50), schoolId: SCHOOL, deletedAt: null });
+    mocks.mockPrisma.term.findFirst.mockResolvedValue({ id: UUID(31), academicYearId: UUID(30), deletedAt: null });
+    mocks.mockPrisma.academicYear.findFirst.mockResolvedValue({ id: UUID(30), schoolId: SCHOOL, deletedAt: null });
+    mocks.mockPrisma.studentInvoice.findFirst.mockResolvedValue(null);
+    mocks.mockPrisma.studentInvoice.findMany.mockResolvedValue([{ invoiceNumber: 'INV-2026-00010' }]);
+    mocks.mockPrisma.studentInvoice.count.mockResolvedValue(1); // deliberately misleading
+    mocks.mockPrisma.studentInvoice.create.mockImplementation(async ({ data }: any) => ({ ...invoice, ...data }));
+    mocks.mockPrisma.auditLog.create.mockResolvedValue({});
+
+    const result = await invoiceService.create(
+      SCHOOL,
+      { studentId: UUID(50), termId: UUID(31), totalAmount: 1000, dueDate: '2026-09-01' },
+      ACTOR,
+    );
+    expect(result.invoiceNumber).toBe(`INV-${new Date().getFullYear()}-00011`);
+  });
+
+  it('maps a live-row unique violation to 409 INVOICE_DUPLICATE', async () => {
+    mocks.mockPrisma.student.findFirst.mockResolvedValue({ id: UUID(50), schoolId: SCHOOL, deletedAt: null });
+    mocks.mockPrisma.term.findFirst.mockResolvedValue({ id: UUID(31), academicYearId: UUID(30), deletedAt: null });
+    mocks.mockPrisma.academicYear.findFirst.mockResolvedValue({ id: UUID(30), schoolId: SCHOOL, deletedAt: null });
+    mocks.mockPrisma.studentInvoice.findFirst.mockResolvedValue(null);
+    mocks.mockPrisma.studentInvoice.count.mockResolvedValue(0);
+    mocks.mockPrisma.studentInvoice.create.mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' }));
+
+    await expect(
+      invoiceService.create(
+        SCHOOL,
+        { studentId: UUID(50), termId: UUID(31), invoiceNumber: 'INV-2026-00001', totalAmount: 1000, dueDate: '2026-09-01' },
+        ACTOR,
+      ),
+    ).rejects.toMatchObject({ statusCode: 409, code: 'INVOICE_DUPLICATE' });
+  });
+
+  it('generation re-checks for an existing invoice inside the transaction', async () => {
+    mocks.mockPrisma.academicYear.findFirst.mockResolvedValue({ id: UUID(30), schoolId: SCHOOL, deletedAt: null });
+    mocks.mockPrisma.term.findFirst.mockResolvedValue({ id: UUID(31), academicYearId: UUID(30), endDate: new Date('2026-12-01'), deletedAt: null });
+    mocks.mockPrisma.classLevel.findFirst.mockResolvedValue({ id: UUID(32), schoolId: SCHOOL, deletedAt: null });
+    mocks.mockPrisma.feeStructure.findMany.mockResolvedValue([]);
+    mocks.mockPrisma.studentEnrollment.findMany.mockResolvedValue([{ studentId: UUID(51) }]);
+    // The pre-transaction list is empty (race window), but the in-transaction check sees the row.
+    mocks.mockPrisma.studentInvoice.findMany.mockResolvedValue([]);
+    mocks.mockPrisma.studentInvoice.findFirst.mockResolvedValue({ id: UUID(70), deletedAt: null });
+
+    const result = await invoiceService.generate(SCHOOL, { academicYearId: UUID(30), termId: UUID(31), classLevelId: UUID(32) }, ACTOR);
+    expect(result).toEqual({ created: 0, skipped: 1 });
+    expect(mocks.mockPrisma.studentInvoice.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a PAID status override that contradicts the balance', async () => {
+    mocks.mockPrisma.studentInvoice.findFirst.mockResolvedValue(invoice);
+    mocks.mockPrisma.studentInvoice.update.mockImplementation(async ({ data }: any) => ({ ...invoice, ...data }));
+    mocks.mockPrisma.auditLog.create.mockResolvedValue({});
+
+    await invoiceService.update(SCHOOL, invoice.id, { paidAmount: 0, status: 'PAID' }, ACTOR);
+    expect(mocks.mockPrisma.studentInvoice.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: 'UNPAID' }) }),
+    );
+  });
+
+  it('allows CANCELLED as a manual invoice status', async () => {
+    mocks.mockPrisma.studentInvoice.findFirst.mockResolvedValue(invoice);
+    mocks.mockPrisma.studentInvoice.update.mockImplementation(async ({ data }: any) => ({ ...invoice, ...data }));
+    mocks.mockPrisma.auditLog.create.mockResolvedValue({});
+
+    await invoiceService.update(SCHOOL, invoice.id, { status: 'CANCELLED' }, ACTOR);
+    expect(mocks.mockPrisma.studentInvoice.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: 'CANCELLED' }) }),
     );
   });
 });

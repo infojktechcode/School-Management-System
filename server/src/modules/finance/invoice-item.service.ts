@@ -36,6 +36,7 @@ export class InvoiceItemService {
       where: { id: data.invoiceId, schoolId, deletedAt: null },
     });
     if (!invoice) this.fail(404, 'INVOICE_NOT_FOUND', 'Invoice not found');
+    await this.validateCategory(schoolId, data.feeCategoryId);
 
     return await prisma.$transaction(async (tx) => {
       const item = await tx.invoiceItem.create({
@@ -72,7 +73,10 @@ export class InvoiceItemService {
       if (data.description !== undefined) updateData.description = data.description.trim();
       if (data.amount !== undefined) updateData.amount = data.amount;
       if (data.quantity !== undefined) updateData.quantity = data.quantity;
-      if (data.feeCategoryId !== undefined) updateData.feeCategory = { connect: { id: data.feeCategoryId } };
+      if (data.feeCategoryId !== undefined) {
+        await this.validateCategory(schoolId, data.feeCategoryId);
+        updateData.feeCategory = { connect: { id: data.feeCategoryId } };
+      }
 
       const item = await tx.invoiceItem.update({ where: { id }, data: updateData });
       await this.recomputeInvoice(tx, before.invoiceId);
@@ -131,9 +135,20 @@ export class InvoiceItemService {
       data: {
         totalAmount,
         balance: totalAmount - paidAmount,
-        status: deriveStatus(totalAmount, paidAmount),
+        // CANCELLED is a manual override; item changes must not silently
+        // reactivate a cancelled invoice.
+        status: invoice.status === 'CANCELLED'
+          ? 'CANCELLED'
+          : deriveStatus(totalAmount, paidAmount),
       },
     });
+  }
+
+  private async validateCategory(schoolId: string, feeCategoryId: string): Promise<void> {
+    const category = await prisma.feeCategory.findFirst({
+      where: { id: feeCategoryId, schoolId, deletedAt: null },
+    });
+    if (!category) this.fail(404, 'FEE_CATEGORY_NOT_FOUND', 'Fee category not found');
   }
 
   private fail(statusCode: number, code: string, message: string): never {

@@ -69,34 +69,45 @@ export class InvoiceService {
 
     const totalAmount = data.totalAmount;
     const paidAmount = data.paidAmount ?? 0;
-    const status = data.status ?? deriveStatus(totalAmount, paidAmount);
+    // Only CANCELLED is a manual override; derived statuses must agree with
+    // the balance.
+    const status = data.status === 'CANCELLED'
+      ? 'CANCELLED'
+      : deriveStatus(totalAmount, paidAmount);
 
-    return await prisma.$transaction(async (tx) => {
-      const invoice = await tx.studentInvoice.create({
-        data: {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const invoice = await tx.studentInvoice.create({
+          data: {
+            schoolId,
+            studentId: data.studentId,
+            termId: data.termId,
+            invoiceNumber,
+            totalAmount,
+            paidAmount,
+            balance: totalAmount - paidAmount,
+            status,
+            dueDate: new Date(data.dueDate),
+            notes: data.notes ?? null,
+          },
+        });
+        await this.writeAuditLog(tx, {
           schoolId,
-          studentId: data.studentId,
-          termId: data.termId,
-          invoiceNumber,
-          totalAmount,
-          paidAmount,
-          balance: totalAmount - paidAmount,
-          status,
-          dueDate: new Date(data.dueDate),
-          notes: data.notes ?? null,
-        },
+          userId: actorId,
+          action: 'CREATE',
+          entity: 'StudentInvoice',
+          entityId: invoice.id,
+          after: invoice,
+          ipAddress: ip,
+        });
+        return invoice;
       });
-      await this.writeAuditLog(tx, {
-        schoolId,
-        userId: actorId,
-        action: 'CREATE',
-        entity: 'StudentInvoice',
-        entityId: invoice.id,
-        after: invoice,
-        ipAddress: ip,
-      });
-      return invoice;
-    });
+    } catch (error) {
+      if (this.isUniqueViolation(error)) {
+        this.fail(409, 'INVOICE_DUPLICATE', 'Invoice number already exists in this school');
+      }
+      throw error;
+    }
   }
 
   async update(schoolId: string, id: string, data: UpdateInvoiceDto, actorId: string, ip?: string) {
@@ -131,8 +142,8 @@ export class InvoiceService {
       }
       // Status is derived from amounts unless explicitly overridden (CANCELLED
       // is the manual case the spec calls out).
-      if (data.status !== undefined) {
-        updateData.status = data.status as never;
+      if (data.status === 'CANCELLED') {
+        updateData.status = 'CANCELLED' as never;
       } else if (data.totalAmount !== undefined || data.paidAmount !== undefined) {
         updateData.status = deriveStatus(totalAmount, paidAmount);
       }
@@ -237,20 +248,39 @@ export class InvoiceService {
 
     if (enrollments.length === 0) return { created: 0, skipped: 0 };
 
-    await prisma.$transaction(async (tx) => {
-      let sequence = await tx.studentInvoice.count({
-        where: { schoolId, invoiceNumber: { startsWith: `INV-${dueDate.getFullYear()}-` } },
-      });
+    try {
+      await prisma.$transaction(async (tx) => {
+        const year = dueDate.getFullYear();
+        const prefix = `INV-${year}-`;
+        const numberRows = await tx.studentInvoice.findMany({
+          where: { schoolId, invoiceNumber: { startsWith: prefix } },
+          select: { invoiceNumber: true },
+        });
+        let sequence = Number(this.formatNextNumber(numberRows, year).split('-').at(-1));
 
-      for (const enrollment of enrollments) {
-        if (alreadyInvoiced.has(enrollment.studentId)) {
-          skipped += 1;
-          continue;
-        }
-        if (structures.length === 0) continue;
+        for (const enrollment of enrollments) {
+          if (alreadyInvoiced.has(enrollment.studentId)) {
+            skipped += 1;
+            continue;
+          }
+          // Re-check inside the transaction: two concurrent generate calls
+          // could both pass the pre-transaction list above.
+          const live = await tx.studentInvoice.findFirst({
+            where: {
+              schoolId,
+              studentId: enrollment.studentId,
+              termId: input.termId,
+              deletedAt: null,
+            },
+          });
+          if (live) {
+            skipped += 1;
+            continue;
+          }
+          if (structures.length === 0) continue;
 
-        sequence += 1;
-        const invoiceNumber = `INV-${dueDate.getFullYear()}-${String(sequence).padStart(5, '0')}`;
+          sequence += 1;
+          const invoiceNumber = `${prefix}${String(sequence).padStart(5, '0')}`;
         const invoice = await tx.studentInvoice.create({
           data: {
             schoolId,
@@ -288,8 +318,14 @@ export class InvoiceService {
           after: invoice,
           ipAddress: ip,
         });
+        }
+      });
+    } catch (error) {
+      if (this.isUniqueViolation(error)) {
+        this.fail(409, 'INVOICE_DUPLICATE', 'Invoice number already exists in this school');
       }
-    });
+      throw error;
+    }
 
     return { created, skipped };
   }
@@ -312,10 +348,32 @@ export class InvoiceService {
   private async nextInvoiceNumber(schoolId: string): Promise<string> {
     const year = new Date().getFullYear();
     const prefix = `INV-${year}-`;
-    const count = await prisma.studentInvoice.count({
+    const rows = await prisma.studentInvoice.findMany({
       where: { schoolId, invoiceNumber: { startsWith: prefix } },
+      select: { invoiceNumber: true },
     });
-    return `${prefix}${String(count + 1).padStart(5, '0')}`;
+    return this.formatNextNumber(rows, year);
+  }
+
+  /** Next suffix = max existing numeric suffix + 1 (row count is not safe). */
+  private formatNextNumber(
+    rows: Array<{ invoiceNumber: string }>,
+    year: number,
+  ): string {
+    const max = rows.reduce((highest, row) => {
+      if (typeof row.invoiceNumber !== 'string') return highest;
+      const suffix = Number(row.invoiceNumber.split('-').at(-1));
+      return Number.isInteger(suffix) && suffix > highest ? suffix : highest;
+    }, 0);
+    return `INV-${year}-${String(max + 1).padStart(5, '0')}`;
+  }
+
+  private isUniqueViolation(error: unknown): boolean {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      (error as { code?: string }).code === 'P2002'
+    );
   }
 
   private fail(statusCode: number, code: string, message: string): never {

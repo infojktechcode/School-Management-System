@@ -63,6 +63,12 @@ create unique index student_invoices_school_number_live_idx
   on public.student_invoices ("schoolId", "invoiceNumber")
   where "deletedAt" is null;
 
+-- One live invoice per student per term: guards concurrent generation.
+drop index if exists public.student_invoices_student_term_live_idx;
+create unique index student_invoices_student_term_live_idx
+  on public.student_invoices ("schoolId", "studentId", "termId")
+  where "deletedAt" is null;
+
 create extension if not exists pgcrypto;
 
 -- School id is carried in the Supabase JWT as a custom claim.

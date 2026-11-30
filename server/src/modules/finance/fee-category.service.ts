@@ -28,26 +28,37 @@ export class FeeCategoryService {
     const existing = await prisma.feeCategory.findFirst({ where: { schoolId, name, deletedAt: null } });
     if (existing) this.fail(409, 'FEE_CATEGORY_DUPLICATE', 'Fee category name already exists in this school');
 
-    return await prisma.$transaction(async (tx) => {
-      const category = await tx.feeCategory.create({
-        data: {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const category = await tx.feeCategory.create({
+          data: {
+            schoolId,
+            name,
+            description: data.description?.trim() || null,
+            isMandatory: data.isMandatory ?? true,
+          },
+        });
+        await this.writeAuditLog(tx, {
           schoolId,
-          name,
-          description: data.description?.trim() || null,
-          isMandatory: data.isMandatory ?? true,
-        },
+          userId: actorId,
+          action: 'CREATE',
+          entity: 'FeeCategory',
+          entityId: category.id,
+          after: category,
+          ipAddress: ip,
+        });
+        return category;
       });
-      await this.writeAuditLog(tx, {
-        schoolId,
-        userId: actorId,
-        action: 'CREATE',
-        entity: 'FeeCategory',
-        entityId: category.id,
-        after: category,
-        ipAddress: ip,
-      });
-      return category;
-    });
+    } catch (error) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        (error as { code?: string }).code === 'P2002'
+      ) {
+        this.fail(409, 'FEE_CATEGORY_DUPLICATE', 'Fee category name already exists in this school');
+      }
+      throw error;
+    }
   }
 
   async update(schoolId: string, id: string, data: UpdateFeeCategoryDto, actorId: string, ip?: string) {

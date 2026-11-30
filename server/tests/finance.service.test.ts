@@ -4,6 +4,8 @@ const mocks = vi.hoisted(() => {
   const mockPrisma = {
     feeCategory: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn() },
     feeStructure: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn() },
+    studentInvoice: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn() },
+    invoiceItem: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn() },
     classLevel: { findFirst: vi.fn() },
     academicYear: { findFirst: vi.fn() },
     term: { findFirst: vi.fn() },
@@ -17,6 +19,7 @@ vi.mock('../src/config/prisma.js', () => ({ prisma: mocks.mockPrisma }));
 import { beforeEach, describe, expect, it } from 'vitest';
 import { feeCategoryService } from '../src/modules/finance/fee-category.service.js';
 import { feeStructureService } from '../src/modules/finance/fee-structure.service.js';
+import { invoiceItemService } from '../src/modules/finance/invoice-item.service.js';
 
 const SCHOOL = '00000000-0000-0000-0000-000000000001';
 const OTHER_SCHOOL = '00000000-0000-0000-0000-000000000009';
@@ -37,6 +40,7 @@ beforeEach(() => {
   mocks.mockPrisma.$transaction.mockImplementation(
     async (cb: (tx: typeof mocks.mockPrisma) => Promise<unknown>) => cb(mocks.mockPrisma),
   );
+  mocks.mockPrisma.feeCategory.findFirst.mockResolvedValue({ id: UUID(11), schoolId: SCHOOL, deletedAt: null });
 });
 
 describe('FeeCategoryService', () => {
@@ -198,6 +202,50 @@ describe('FeeStructureService', () => {
           termId: UUID(31),
         }),
       }),
+    );
+  });
+});
+
+describe('Final review fixes — FeeCategory', () => {
+  it('maps a live-row unique violation to 409 FEE_CATEGORY_DUPLICATE', async () => {
+    mocks.mockPrisma.feeCategory.findFirst.mockResolvedValue(null);
+    mocks.mockPrisma.feeCategory.create.mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' }));
+    await expect(feeCategoryService.create(SCHOOL, { name: 'Tuition' }, ACTOR))
+      .rejects.toMatchObject({ statusCode: 409, code: 'FEE_CATEGORY_DUPLICATE' });
+  });
+});
+
+describe('Final review fixes — InvoiceItem', () => {
+  const invoice = {
+    id: UUID(40), schoolId: SCHOOL, studentId: UUID(50), termId: UUID(31),
+    invoiceNumber: 'INV-2026-00001', totalAmount: 0, paidAmount: 0, balance: 0,
+    status: 'UNPAID', dueDate: new Date('2026-09-01'), notes: null, deletedAt: null,
+  };
+  const item = {
+    id: UUID(90), invoiceId: UUID(40), feeCategoryId: UUID(11), description: 'Tuition',
+    amount: 10000, quantity: 1, deletedAt: null,
+  };
+
+  it('rejects a fee category from another school on create with 404', async () => {
+    mocks.mockPrisma.studentInvoice.findFirst.mockResolvedValue({ id: UUID(40), schoolId: SCHOOL, deletedAt: null });
+    mocks.mockPrisma.feeCategory.findFirst.mockResolvedValue(null);
+    await expect(
+      invoiceItemService.create(SCHOOL, { invoiceId: UUID(40), feeCategoryId: UUID(11), description: 'Tuition', amount: 100, quantity: 1 }, ACTOR),
+    ).rejects.toMatchObject({ statusCode: 404, code: 'FEE_CATEGORY_NOT_FOUND' });
+    expect(mocks.mockPrisma.invoiceItem.create).not.toHaveBeenCalled();
+  });
+
+  it('preserves a manual CANCELLED status when recomputing totals', async () => {
+    mocks.mockPrisma.invoiceItem.findFirst.mockResolvedValue(null);
+    mocks.mockPrisma.studentInvoice.findFirst.mockResolvedValue({ ...invoice, status: 'CANCELLED' });
+    mocks.mockPrisma.invoiceItem.create.mockResolvedValue(item);
+    mocks.mockPrisma.invoiceItem.findMany.mockResolvedValue([{ amount: 10000, quantity: 1, deletedAt: null }]);
+    mocks.mockPrisma.studentInvoice.update.mockResolvedValue({});
+    mocks.mockPrisma.auditLog.create.mockResolvedValue({});
+
+    await invoiceItemService.create(SCHOOL, { invoiceId: UUID(40), feeCategoryId: UUID(11), description: 'Tuition', amount: 10000, quantity: 1 }, ACTOR);
+    expect(mocks.mockPrisma.studentInvoice.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: 'CANCELLED' }) }),
     );
   });
 });
