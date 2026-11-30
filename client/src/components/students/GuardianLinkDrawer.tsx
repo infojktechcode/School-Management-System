@@ -37,16 +37,23 @@ export function GuardianLinkDrawer({ open, onOpenChange, studentId, selectedGuar
     enabled: open,
   });
 
-  // Fetch already linked guardians
+  // Fetch already linked guardians (cancelled if the drawer closes/unmounts)
   useEffect(() => {
-    if (open) {
-      api.get(`/students/${studentId}`)
-        .then(res => {
-          const sg = res.data.guardians || [];
-          setLinkedGuardians(sg);
-        })
-        .catch(console.error);
-    }
+    if (!open) return;
+
+    const controller = new AbortController();
+    api
+      .get(`/students/${studentId}`, { signal: controller.signal })
+      .then((res) => {
+        if (controller.signal.aborted) return;
+        setLinkedGuardians(res.data.guardians || []);
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        console.error(err);
+      });
+
+    return () => controller.abort();
   }, [open, studentId]);
 
   const linkMutation = useMutation({

@@ -92,21 +92,25 @@ const [formData, setFormData] = useState<RegistrationFormData>({
     }
   };
 
-  const fetchCampuses = async () => {
+  const fetchCampuses = async (signal?: AbortSignal) => {
     setIsLoadingCampuses(true);
     try {
-      const response = await api.get('/schools/campuses');
+      const response = await api.get('/schools/campuses', { signal });
+      if (signal?.aborted) return;
       setCampuses(response.data);
     } catch (err) {
+      if (signal?.aborted) return;
       console.error('Failed to fetch campuses:', err);
     } finally {
-      setIsLoadingCampuses(false);
+      if (!signal?.aborted) setIsLoadingCampuses(false);
     }
   };
 
   useEffect(() => {
     if (open && !isLoadingCampuses && campuses.length === 0) {
-      fetchCampuses();
+      const controller = new AbortController();
+      void fetchCampuses(controller.signal);
+      return () => controller.abort();
     }
   }, [open, isLoadingCampuses, campuses.length]);
 
