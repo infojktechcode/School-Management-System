@@ -32,6 +32,7 @@ export class ReportCardService {
   async create(schoolId: string, data: CreateReportCardDto, actorId: string, ip?: string) {
     await this.validateStudent(schoolId, data.studentId);
     await this.validateTerm(schoolId, data.termId);
+    if (data.classLevelId) await this.validateClassLevel(schoolId, data.classLevelId);
 
     const existing = await prisma.reportCard.findFirst({
       where: { studentId: data.studentId, termId: data.termId, deletedAt: null },
@@ -73,6 +74,7 @@ export class ReportCardService {
 
       const updateData: Prisma.ReportCardUpdateInput = {};
       if (data.classLevelId !== undefined) {
+        if (data.classLevelId) await this.validateClassLevel(schoolId, data.classLevelId);
         updateData.classLevel = data.classLevelId ? { connect: { id: data.classLevelId } } : { disconnect: true };
       }
       if (data.totalMarks !== undefined) updateData.totalMarks = data.totalMarks;
@@ -118,24 +120,27 @@ export class ReportCardService {
   async generate(schoolId: string, data: GenerateReportCardsDto, actorId: string, ip?: string) {
     await this.validateTerm(schoolId, data.termId);
 
-    // Optionally restrict to one class level.
-    let studentIds: string[] | undefined;
-    if (data.classLevelId) {
-      const students = await prisma.student.findMany({
-        where: { schoolId, deletedAt: null, classLevelId: data.classLevelId },
-        select: { id: true },
-      });
-      studentIds = students.map((s) => s.id);
-      if (studentIds.length === 0) return [];
-    }
+    // Load the students (optionally restricted to a class level) so each card can
+    // carry its student's class level and be ranked within that class + term.
+    const students = await prisma.student.findMany({
+      where: {
+        schoolId,
+        deletedAt: null,
+        ...(data.classLevelId && { classLevelId: data.classLevelId }),
+      },
+      select: { id: true, classLevelId: true },
+    });
+    if (students.length === 0) return [];
+    const classLevelByStudent = new Map(students.map((s) => [s.id, s.classLevelId]));
+    const studentIds = students.map((s) => s.id);
 
     const marks = await prisma.mark.findMany({
       where: {
         deletedAt: null,
         examination: { schoolId, termId: data.termId, deletedAt: null },
-        ...(studentIds && { studentId: { in: studentIds } }),
+        studentId: { in: studentIds },
       },
-      select: { studentId: true, marksObtained: true, maxMarks: true },
+      select: { studentId: true, marksObtained: true },
     });
 
     const totals = new Map<string, { total: number; count: number }>();
@@ -148,13 +153,24 @@ export class ReportCardService {
 
     const rows = [...totals.entries()].map(([studentId, { total, count }]) => ({
       studentId,
+      classLevelId: classLevelByStudent.get(studentId) ?? null,
       total,
       average: count > 0 ? total / count : 0,
     }));
 
-    // Dense ranking: equal averages share the same position.
-    const sortedAverages = [...new Set(rows.map((r) => r.average))].sort((a, b) => b - a);
-    const rankByAverage = new Map(sortedAverages.map((avg, index) => [avg, index + 1]));
+    // Dense ranking within each (classLevelId, term) bucket; ties share a position.
+    const rankByKey = new Map<string, number>();
+    const buckets = new Map<string, number[]>();
+    for (const row of rows) {
+      const key = row.classLevelId ?? 'none';
+      const averages = buckets.get(key) ?? [];
+      averages.push(row.average);
+      buckets.set(key, averages);
+    }
+    for (const [key, averages] of buckets) {
+      const sorted = [...new Set(averages)].sort((a, b) => b - a);
+      sorted.forEach((avg, index) => rankByKey.set(`${key}:${avg}`, index + 1));
+    }
 
     return await prisma.$transaction(async (tx) => {
       const results: Prisma.ReportCardGetPayload<object>[] = [];
@@ -165,19 +181,22 @@ export class ReportCardService {
         const payload = {
           totalMarks: row.total,
           average: row.average,
-          position: rankByAverage.get(row.average) ?? null,
+          position: rankByKey.get(`${row.classLevelId ?? 'none'}:${row.average}`) ?? null,
         };
+        const classLevelUpdate = row.classLevelId
+          ? { connect: { id: row.classLevelId } }
+          : { disconnect: true };
         let card: Prisma.ReportCardGetPayload<object>;
         if (existing) {
           if (existing.publishedAt) continue; // never overwrite a published card
-          card = await tx.reportCard.update({ where: { id: existing.id }, data: payload });
+          card = await tx.reportCard.update({ where: { id: existing.id }, data: { ...payload, classLevel: classLevelUpdate } });
         } else {
           card = await tx.reportCard.create({
             data: {
               schoolId,
               studentId: row.studentId,
               termId: data.termId,
-              classLevelId: data.classLevelId ?? null,
+              classLevelId: row.classLevelId,
               ...payload,
             },
           });
@@ -225,6 +244,11 @@ export class ReportCardService {
   private async validateTerm(schoolId: string, id: string) {
     const term = await prisma.term.findFirst({ where: { id, academicYear: { schoolId }, deletedAt: null } });
     if (!term) this.fail(404, 'TERM_NOT_FOUND', 'Term not found in this school');
+  }
+
+  private async validateClassLevel(schoolId: string, id: string) {
+    const classLevel = await prisma.classLevel.findFirst({ where: { id, schoolId, deletedAt: null } });
+    if (!classLevel) this.fail(404, 'CLASS_LEVEL_NOT_FOUND', 'Class level not found in this school');
   }
 
   private fail(statusCode: number, code: string, message: string): never {

@@ -32,6 +32,17 @@ create unique index marks_exam_student_subject_live_idx
   on public.marks ("examinationId", "studentId", "subjectId")
   where "deletedAt" is null;
 
+-- One live grading system name per school; one live grade name per system.
+drop index if exists public.grading_systems_school_name_live_idx;
+create unique index grading_systems_school_name_live_idx
+  on public.grading_systems ("schoolId", "name")
+  where "deletedAt" is null;
+
+drop index if exists public.grading_scales_system_grade_live_idx;
+create unique index grading_scales_system_grade_live_idx
+  on public.grading_scales ("gradingSystemId", "gradeName")
+  where "deletedAt" is null;
+
 -- One live report card per student per term.
 drop index if exists public.report_cards_student_term_live_idx;
 create unique index report_cards_student_term_live_idx

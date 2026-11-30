@@ -86,6 +86,33 @@ describe('GradingScaleService', () => {
     }, ACTOR)).rejects.toMatchObject({ statusCode: 409, code: 'GRADING_SCALE_DUPLICATE' });
   });
 
+  it('pins the overlap predicate (lte/gte, inclusive)', async () => {
+    mocks.mockPrisma.gradingScale.create.mockResolvedValue(base);
+    mocks.mockPrisma.auditLog.create.mockResolvedValue({});
+    await gradingScaleService.create(SCHOOL, {
+      gradingSystemId: SYSTEM, gradeName: 'A-', minMarks: 75, maxMarks: 79, points: 11,
+    }, ACTOR);
+    expect(mocks.mockPrisma.gradingScale.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          gradingSystemId: SYSTEM,
+          AND: [{ minMarks: { lte: 79 } }, { maxMarks: { gte: 75 } }],
+        }),
+      }),
+    );
+  });
+
+  it('rejects renaming to an existing grade name with 409', async () => {
+    // existing lookup, overlap probe (self excluded), duplicate-name probe
+    mocks.mockPrisma.gradingScale.findFirst
+      .mockResolvedValueOnce(base)
+      .mockResolvedValueOnce({ ...base, id: 'other' }) // duplicate grade name
+      .mockResolvedValueOnce(null);                    // overlap probe
+    mocks.mockPrisma.auditLog.create.mockResolvedValue({});
+    await expect(gradingScaleService.update(SCHOOL, base.id, { gradeName: 'B' }, ACTOR))
+      .rejects.toMatchObject({ statusCode: 409, code: 'GRADING_SCALE_DUPLICATE' });
+  });
+
   it('rejects reversed range with 400', async () => {
     await expect(gradingScaleService.create(SCHOOL, {
       gradingSystemId: SYSTEM, gradeName: 'X', minMarks: 90, maxMarks: 80, points: 1,

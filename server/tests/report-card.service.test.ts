@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => {
   const mockPrisma = {
     reportCard: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn() },
     student: { findFirst: vi.fn(), findMany: vi.fn() },
+    classLevel: { findFirst: vi.fn() },
     term: { findFirst: vi.fn() },
     mark: { findMany: vi.fn() },
     auditLog: { create: vi.fn() },
@@ -40,6 +41,11 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.mockPrisma.$transaction.mockImplementation(async (cb: (tx: typeof mocks.mockPrisma) => Promise<unknown>) => cb(mocks.mockPrisma));
   mocks.mockPrisma.student.findFirst.mockResolvedValue({ id: STUDENT, schoolId: SCHOOL, deletedAt: null });
+  mocks.mockPrisma.student.findMany.mockResolvedValue([
+    { id: STUDENT, classLevelId: '00000000-0000-0000-0000-000000000099' },
+    { id: '00000000-0000-0000-0000-000000000011', classLevelId: '00000000-0000-0000-0000-000000000099' },
+    { id: '00000000-0000-0000-0000-000000000012', classLevelId: '00000000-0000-0000-0000-000000000099' },
+  ]);
   mocks.mockPrisma.term.findFirst.mockResolvedValue({ id: TERM });
 });
 
@@ -132,6 +138,35 @@ describe('ReportCardService', () => {
     mocks.mockPrisma.reportCard.findFirst.mockResolvedValue({ ...base, publishedAt: new Date() });
     await expect(reportCardService.update(SCHOOL, base.id, { teacherRemarks: 'x' }, ACTOR))
       .rejects.toMatchObject({ statusCode: 409, code: 'REPORT_CARD_PUBLISHED' });
+  });
+
+  it('rejects a class level from another school', async () => {
+    mocks.mockPrisma.classLevel = { findFirst: vi.fn().mockResolvedValue(null) };
+    await expect(reportCardService.create(SCHOOL, {
+      studentId: STUDENT, termId: TERM, classLevelId: '00000000-0000-0000-0000-000000000099',
+    }, ACTOR)).rejects.toMatchObject({ statusCode: 404, code: 'CLASS_LEVEL_NOT_FOUND' });
+  });
+
+  it('ranks students within their class level, not globally', async () => {
+    const s2 = '00000000-0000-0000-0000-000000000011';
+    const cl1 = '00000000-0000-0000-0000-000000000101';
+    const cl2 = '00000000-0000-0000-0000-000000000102';
+    mocks.mockPrisma.student.findMany.mockResolvedValue([
+      { id: STUDENT, classLevelId: cl1 },
+      { id: s2, classLevelId: cl2 },
+    ]);
+    mocks.mockPrisma.mark.findMany.mockResolvedValue([
+      { studentId: STUDENT, marksObtained: 70, maxMarks: 100 },
+      { studentId: s2, marksObtained: 95, maxMarks: 100 },
+    ]);
+    mocks.mockPrisma.reportCard.findFirst.mockResolvedValue(null);
+    mocks.mockPrisma.reportCard.create.mockImplementation(async ({ data }: { data: { studentId: string; position: number; classLevelId: string } }) => ({
+      ...base, studentId: data.studentId, position: data.position, classLevelId: data.classLevelId,
+    }));
+    mocks.mockPrisma.auditLog.create.mockResolvedValue({});
+    const result = await reportCardService.generate(SCHOOL, { termId: TERM }, ACTOR);
+    expect(result.find((r) => r.studentId === STUDENT)).toMatchObject({ position: 1, classLevelId: cl1 });
+    expect(result.find((r) => r.studentId === s2)).toMatchObject({ position: 1, classLevelId: cl2 });
   });
 
   it('publishes a card', async () => {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const date = z.union([z.string().date(), z.date()]);
+const date = z.union([z.string().datetime(), z.string().date(), z.date()]);
 
 export const CreateGradingSystemDto = z.object({
   name: z.string().min(1).max(100),
@@ -16,7 +16,10 @@ export const GradingSystemQueryDto = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().max(200).optional(),
-  isCbc: z.coerce.boolean().optional(),
+  isCbc: z.union([
+    z.boolean(),
+    z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1'),
+  ]).optional(),
 });
 export type GradingSystemQueryDto = z.infer<typeof GradingSystemQueryDto>;
 

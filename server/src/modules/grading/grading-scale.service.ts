@@ -66,6 +66,18 @@ export class GradingScaleService {
       });
       if (!before) return null;
 
+      if (data.gradeName !== undefined) {
+        const dup = await tx.gradingScale.findFirst({
+          where: {
+            gradingSystemId: before.gradingSystemId,
+            gradeName: data.gradeName,
+            deletedAt: null,
+            NOT: { id },
+          },
+        });
+        if (dup) this.fail(409, 'GRADING_SCALE_DUPLICATE', 'Grade name already exists in this grading system');
+      }
+
       const minMarks = data.minMarks ?? Number(before.minMarks);
       const maxMarks = data.maxMarks ?? Number(before.maxMarks);
       this.validateRange(minMarks, maxMarks);
