@@ -49,6 +49,26 @@ create unique index report_cards_student_term_live_idx
   on public.report_cards ("studentId", "termId")
   where "deletedAt" is null;
 
+-- One live fee category name per school; one live invoice number per school.
+-- Soft-deleted rows free their slot, so a deleted category/invoice number can
+-- be reused. The equivalent total unique constraints are intentionally omitted
+-- from schema.prisma.
+drop index if exists public.fee_categories_school_name_live_idx;
+create unique index fee_categories_school_name_live_idx
+  on public.fee_categories ("schoolId", "name")
+  where "deletedAt" is null;
+
+drop index if exists public.student_invoices_school_number_live_idx;
+create unique index student_invoices_school_number_live_idx
+  on public.student_invoices ("schoolId", "invoiceNumber")
+  where "deletedAt" is null;
+
+-- One live invoice per student per term: guards concurrent generation.
+drop index if exists public.student_invoices_student_term_live_idx;
+create unique index student_invoices_student_term_live_idx
+  on public.student_invoices ("schoolId", "studentId", "termId")
+  where "deletedAt" is null;
+
 create extension if not exists pgcrypto;
 
 -- School id is carried in the Supabase JWT as a custom claim.

@@ -12,3 +12,4 @@ export * from './dtos/attendance.js';
 export * from './dtos/staff-attendance.js';
 export * from './dtos/examination.js';
 export * from './dtos/grading.js';
+export * from './dtos/finance.js';

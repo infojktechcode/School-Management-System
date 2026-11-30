@@ -218,6 +218,58 @@ describe('RBAC matrix', () => {
       expect(ROLE_PERMISSIONS[role]).not.toContain(PERMISSIONS.ATTENDANCE_DELETE);
     }
   });
+
+  // Fees & Invoices permissions (Phase 7 Slice 1)
+  const feePermissions = [
+    PERMISSIONS.FEE_CATEGORY_CREATE,
+    PERMISSIONS.FEE_CATEGORY_READ,
+    PERMISSIONS.FEE_CATEGORY_UPDATE,
+    PERMISSIONS.FEE_CATEGORY_DELETE,
+    PERMISSIONS.FEE_STRUCTURE_CREATE,
+    PERMISSIONS.FEE_STRUCTURE_READ,
+    PERMISSIONS.FEE_STRUCTURE_UPDATE,
+    PERMISSIONS.FEE_STRUCTURE_DELETE,
+    PERMISSIONS.INVOICE_CREATE,
+    PERMISSIONS.INVOICE_READ,
+    PERMISSIONS.INVOICE_UPDATE,
+    PERMISSIONS.INVOICE_DELETE,
+    PERMISSIONS.INVOICE_ITEM_CREATE,
+    PERMISSIONS.INVOICE_ITEM_READ,
+    PERMISSIONS.INVOICE_ITEM_UPDATE,
+    PERMISSIONS.INVOICE_ITEM_DELETE,
+    PERMISSIONS.INVOICE_GENERATE,
+  ];
+
+  it('gives admins and bursars every fee and invoice permission', () => {
+    for (const permission of feePermissions) {
+      expect(ROLE_PERMISSIONS.SCHOOL_ADMIN).toContain(permission);
+      expect(ROLE_PERMISSIONS.BURSAR).toContain(permission);
+    }
+  });
+
+  it('gives academic leads read-only fees and invoice access', () => {
+    const readOnly = [
+      PERMISSIONS.FEE_CATEGORY_READ,
+      PERMISSIONS.FEE_STRUCTURE_READ,
+      PERMISSIONS.INVOICE_READ,
+      PERMISSIONS.INVOICE_ITEM_READ,
+    ];
+    for (const permission of readOnly) {
+      expect(ROLE_PERMISSIONS.DEPUTY_PRINCIPAL).toContain(permission);
+    }
+    for (const permission of feePermissions) {
+      if (readOnly.includes(permission)) continue;
+      expect(ROLE_PERMISSIONS.DEPUTY_PRINCIPAL).not.toContain(permission);
+    }
+  });
+
+  it('withholds all fees and invoice permissions from teaching and self-service roles', () => {
+    for (const role of ['TEACHER', 'CLASS_TEACHER', 'PARENT', 'STUDENT'] as const) {
+      for (const permission of feePermissions) {
+        expect(ROLE_PERMISSIONS[role]).not.toContain(permission);
+      }
+    }
+  });
 });
 
 describe('academic constants', () => {

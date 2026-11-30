@@ -34,17 +34,24 @@ export function SocketProvider({ children }: { children: ReactNode }): JSX.Eleme
       transports: ['websocket', 'polling'],
     });
 
-    instance.on('connect', () => {
+    const onConnect = () => {
       setIsConnected(true);
       const schoolId = user.schoolId || getSelectedSchoolId();
       if (schoolId) instance.emit('join:school', schoolId);
-    });
-    instance.on('disconnect', () => setIsConnected(false));
+    };
+    const onDisconnect = () => setIsConnected(false);
+
+    instance.on('connect', onConnect);
+    instance.on('disconnect', onDisconnect);
 
     setSocket(instance);
+    setIsConnected(false);
     return () => {
+      instance.off('connect', onConnect);
+      instance.off('disconnect', onDisconnect);
       instance.disconnect();
-      setSocket(null);
+      // State reset happens where the effect starts (`if (!user)` or the new
+      // connection), never in cleanup — avoids setState during unmount.
     };
   }, [user]);
 

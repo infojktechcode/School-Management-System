@@ -4,6 +4,7 @@ import { createApp } from './app.js';
 import { config } from './config/index.js';
 import { prisma } from './config/prisma.js';
 import { closeRedis } from './config/redis.js';
+import { verifySupabaseToken } from './middleware/auth.js';
 import { logger } from './utils/logger.js';
 
 const app = createApp();
@@ -16,8 +17,38 @@ const io = new SocketServer(httpServer, {
   },
 });
 
+// BOLA guard: every socket must present a valid access token, and is pinned
+// to its own school room. Unauthenticated clients never reach join:school.
+io.use(async (socket, next) => {
+  try {
+    const token = socket.handshake.auth?.token;
+    if (typeof token !== 'string' || token.length === 0) {
+      return next(new Error('unauthorized'));
+    }
+
+    const user = await verifySupabaseToken(token);
+    if (!user?.schoolId) {
+      return next(new Error('unauthorized'));
+    }
+
+    socket.data.userId = user.id;
+    socket.data.schoolId = user.schoolId;
+    socket.data.roles = user.roles;
+    next();
+  } catch {
+    next(new Error('unauthorized'));
+  }
+});
+
 io.on('connection', (socket) => {
-  socket.on('join:school', (schoolId: string) => {
+  socket.on('join:school', (requested: string) => {
+    // SUPER_ADMIN may select a school; everyone else is pinned to their own.
+    const isSuperAdmin = socket.data.roles?.includes('SUPER_ADMIN') ?? false;
+    const schoolId =
+      isSuperAdmin && typeof requested === 'string' && requested.length > 0
+        ? requested
+        : socket.data.schoolId;
+
     if (typeof schoolId === 'string' && schoolId.length > 0) {
       socket.join(`school:${schoolId}`);
     }

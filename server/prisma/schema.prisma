@@ -908,8 +908,9 @@ model FeeCategory {
   invoiceItems InvoiceItem[]
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
+  deletedAt   DateTime?
 
-  @@unique([schoolId, name])
+  @@index([schoolId, deletedAt])
   @@map("fee_categories")
 }
 
@@ -928,7 +929,9 @@ model FeeStructure {
   amount         Decimal     @db.Decimal(12, 2)
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
+  deletedAt      DateTime?
 
+  @@index([schoolId, deletedAt])
   @@index([schoolId, academicYearId])
   @@map("fee_structures")
 }
@@ -953,8 +956,9 @@ model StudentInvoice {
   discounts     Discount[]
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
 
-  @@unique([schoolId, invoiceNumber])
+  @@index([schoolId, deletedAt])
   @@index([studentId, status])
   @@index([schoolId, termId])
   @@map("student_invoices")
@@ -970,8 +974,10 @@ model InvoiceItem {
   amount        Decimal       @db.Decimal(12, 2)
   quantity      Int           @default(1)
   createdAt     DateTime      @default(now())
+  deletedAt     DateTime?
 
   @@index([invoiceId])
+  @@index([invoiceId, deletedAt])
   @@map("invoice_items")
 }
 
