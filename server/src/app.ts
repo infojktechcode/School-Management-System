@@ -26,6 +26,9 @@ import { staffAttendanceRoutes } from './modules/staff-attendance/staff-attendan
 import { examinationRoutes } from './modules/examination/examination.routes.js';
 import { examinationSubjectRoutes } from './modules/examination/examination-subject.routes.js';
 import { markRoutes } from './modules/examination/mark.routes.js';
+import { gradingSystemRoutes } from './modules/grading/grading-system.routes.js';
+import { gradingScaleRoutes } from './modules/grading/grading-scale.routes.js';
+import { reportCardRoutes } from './modules/grading/report-card.routes.js';
 import { logger } from './utils/logger.js';
 
 export function createApp(): Express {
@@ -85,6 +88,9 @@ export function createApp(): Express {
   app.use('/api/v1/examinations', examinationRoutes);
   app.use('/api/v1/examination-subjects', examinationSubjectRoutes);
   app.use('/api/v1/marks', markRoutes);
+  app.use('/api/v1/grading-systems', gradingSystemRoutes);
+  app.use('/api/v1/grading-scales', gradingScaleRoutes);
+  app.use('/api/v1/report-cards', reportCardRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
