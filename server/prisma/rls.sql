@@ -5,6 +5,50 @@
 -- bypasses RLS. These policies protect the Supabase Data API (anon and
 -- authenticated keys) from cross-tenant reads and writes.
 
+-- One live attendance record per student per date. Soft-deleted rows are
+-- excluded so a deleted date can be re-recorded. The equivalent total unique
+-- constraint is intentionally omitted from schema.prisma.
+-- Column names are quoted camelCase because Prisma does not map individual
+-- fields here (only the table names use @@map).
+drop index if exists public.attendances_student_date_live_idx;
+create unique index attendances_student_date_live_idx
+  on public.attendances ("studentId", "date")
+  where "deletedAt" is null;
+
+-- One live staff attendance record per staff member per date.
+drop index if exists public.staff_attendances_staff_date_live_idx;
+create unique index staff_attendances_staff_date_live_idx
+  on public.staff_attendances ("staffId", "date")
+  where "deletedAt" is null;
+
+-- One live subject per examination; one live mark per exam/student/subject.
+drop index if exists public.examination_subjects_exam_subject_live_idx;
+create unique index examination_subjects_exam_subject_live_idx
+  on public.examination_subjects ("examinationId", "subjectId")
+  where "deletedAt" is null;
+
+drop index if exists public.marks_exam_student_subject_live_idx;
+create unique index marks_exam_student_subject_live_idx
+  on public.marks ("examinationId", "studentId", "subjectId")
+  where "deletedAt" is null;
+
+-- One live grading system name per school; one live grade name per system.
+drop index if exists public.grading_systems_school_name_live_idx;
+create unique index grading_systems_school_name_live_idx
+  on public.grading_systems ("schoolId", "name")
+  where "deletedAt" is null;
+
+drop index if exists public.grading_scales_system_grade_live_idx;
+create unique index grading_scales_system_grade_live_idx
+  on public.grading_scales ("gradingSystemId", "gradeName")
+  where "deletedAt" is null;
+
+-- One live report card per student per term.
+drop index if exists public.report_cards_student_term_live_idx;
+create unique index report_cards_student_term_live_idx
+  on public.report_cards ("studentId", "termId")
+  where "deletedAt" is null;
+
 create extension if not exists pgcrypto;
 
 -- School id is carried in the Supabase JWT as a custom claim.

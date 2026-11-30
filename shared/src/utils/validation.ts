@@ -43,10 +43,19 @@ export function validatePasswordStrength(password: string): PasswordValidation {
   return { valid: errors.length === 0, errors };
 }
 
-/** Maps a percentage score onto a configurable grading scale. */
+/**
+ * Maps a percentage score onto a configurable grading scale.
+ * Bands are continuous: a score belongs to the band with the highest
+ * `minMarks` it reaches, so fractional scores (e.g. 79.5) still get a grade
+ * rather than falling between integer bands.
+ */
 export function calculateGrade(
   marks: number,
   scale: GradingScaleEntry[] = KENYA_GRADING_SYSTEM,
 ): GradingScaleEntry | undefined {
-  return scale.find((entry) => marks >= entry.minMarks && marks <= entry.maxMarks);
+  if (marks < 0) return undefined;
+  const sorted = [...scale].sort((a, b) => b.minMarks - a.minMarks);
+  const topMax = sorted.length > 0 ? Math.max(...sorted.map((e) => e.maxMarks)) : 100;
+  if (marks > topMax) return undefined;
+  return sorted.find((entry) => marks >= entry.minMarks);
 }

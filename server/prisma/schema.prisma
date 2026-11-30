@@ -499,11 +499,13 @@ model Staff {
   teacher        Teacher?
   attendances    StaffAttendance[]
   libraryTransactions LibraryTransaction[]
+  deletedAt      DateTime?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
   @@unique([schoolId, staffNumber])
   @@index([schoolId])
+  @@index([schoolId, deletedAt])
   @@map("staff")
 }
 
@@ -535,11 +537,13 @@ model AcademicYear {
   enrollments   StudentEnrollment[]
   teacherAssignments TeacherAssignment[]
   timetables    Timetable[]
+  deletedAt     DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   @@unique([schoolId, name])
   @@index([schoolId, isCurrent])
+  @@index([schoolId, deletedAt])
   @@map("academic_years")
 }
 
@@ -559,11 +563,13 @@ model Term {
   teacherAssignments TeacherAssignment[]
   timetables     Timetable[]
   reportCards    ReportCard[]
+  deletedAt      DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   @@unique([academicYearId, name])
   @@index([academicYearId, isCurrent])
+  @@index([academicYearId, deletedAt])
   @@map("terms")
 }
 
@@ -584,11 +590,13 @@ model ClassLevel {
   timetables   Timetable[]
   assignments  Assignment[]
   reportCards  ReportCard[]
+  deletedAt    DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   @@unique([schoolId, code])
   @@index([schoolId, levelOrder])
+  @@index([schoolId, deletedAt])
   @@map("class_levels")
 }
 
@@ -606,10 +614,12 @@ model Stream {
   teacherAssignments TeacherAssignment[]
   timetables    Timetable[]
   assignments   Assignment[]
+  deletedAt     DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   @@unique([classLevelId, code])
+  @@index([classLevelId, deletedAt])
   @@map("streams")
 }
 
@@ -730,12 +740,15 @@ model Attendance {
   status       AttendanceStatus
   remarks      String?
   recordedBy   String?          @db.Uuid
+  deletedAt    DateTime?
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
 
-  @@unique([studentId, date])
+  // Uniqueness of live rows is enforced by a partial index in prisma/rls.sql
+  // (attendances_student_date_live_idx), so soft-deleted rows free the slot.
   @@index([schoolId, date])
   @@index([classLevelId, date])
+  @@index([schoolId, deletedAt])
   @@map("attendances")
 }
 
@@ -750,11 +763,14 @@ model StaffAttendance {
   clockOut  String?
   status    StaffAttendanceStatus @default(PRESENT)
   notes     String?
+  deletedAt DateTime?
   createdAt DateTime             @default(now())
   updatedAt DateTime             @updatedAt
 
-  @@unique([staffId, date])
+  // Uniqueness of live rows is enforced by a partial index in prisma/rls.sql
+  // (staff_attendances_staff_date_live_idx), so soft-deleted rows free the slot.
   @@index([schoolId, date])
+  @@index([schoolId, deletedAt])
   @@map("staff_attendances")
 }
 
@@ -773,10 +789,12 @@ model Examination {
   isPublished    Boolean  @default(false)
   subjects       ExaminationSubject[]
   marks          Mark[]
+  deletedAt      DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   @@index([schoolId, termId])
+  @@index([schoolId, deletedAt])
   @@map("examinations")
 }
 
@@ -789,9 +807,10 @@ model ExaminationSubject {
   maxMarks      Int         @default(100)
   passMarks     Int         @default(40)
   examDate      DateTime?
+  deletedAt     DateTime?
   createdAt     DateTime    @default(now())
 
-  @@unique([examinationId, subjectId])
+  // Live-row uniqueness via partial index in prisma/rls.sql
   @@map("examination_subjects")
 }
 
@@ -809,10 +828,11 @@ model Mark {
   points        Int?
   remarks       String?
   recordedBy    String?     @db.Uuid
+  deletedAt     DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
-  @@unique([examinationId, studentId, subjectId])
+  // Live-row uniqueness via partial index in prisma/rls.sql
   @@index([studentId])
   @@map("marks")
 }
@@ -825,10 +845,12 @@ model GradingSystem {
   isDefault Boolean        @default(false)
   isCbc     Boolean        @default(false)
   scales    GradingScale[]
+  deletedAt DateTime?
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
 
-  @@unique([schoolId, name])
+  // Live-row uniqueness via partial index in prisma/rls.sql
+  @@index([schoolId, deletedAt])
   @@map("grading_systems")
 }
 
@@ -841,9 +863,11 @@ model GradingScale {
   maxMarks       Decimal       @db.Decimal(5, 2)
   points         Int
   remarks        String?
+  deletedAt      DateTime?
   createdAt      DateTime      @default(now())
 
-  @@unique([gradingSystemId, gradeName])
+  // Live-row uniqueness via partial index in prisma/rls.sql
+  @@index([gradingSystemId, deletedAt])
   @@map("grading_scales")
 }
 
@@ -863,11 +887,13 @@ model ReportCard {
   teacherRemarks String?
   principalRemarks String?
   publishedAt    DateTime?
+  deletedAt      DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  @@unique([studentId, termId])
+  // Live-row uniqueness via partial index in prisma/rls.sql
   @@index([schoolId, termId])
+  @@index([schoolId, deletedAt])
   @@map("report_cards")
 }
 
@@ -1071,10 +1097,12 @@ model Timetable {
   stream         Stream?  @relation(fields: [streamId], references: [id])
   name           String?
   entries        TimetableEntry[]
+  deletedAt      DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   @@index([schoolId, termId])
+  @@index([schoolId, deletedAt])
   @@map("timetables")
 }
 
@@ -1091,6 +1119,7 @@ model TimetableEntry {
   teacherId   String?   @db.Uuid
   teacher     Teacher?  @relation(fields: [teacherId], references: [id])
   room        String?
+  deletedAt   DateTime?
   createdAt   DateTime  @default(now())
 
   @@unique([timetableId, dayOfWeek, period])
