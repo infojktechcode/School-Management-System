@@ -27,6 +27,7 @@ export type FeeCategoryQueryDto = z.infer<typeof FeeCategoryQueryDto>;
 // ---------------------------------------------------------------------------
 
 const money = z.number().positive().multipleOf(0.01);
+const nonNegativeMoney = z.number().nonnegative().multipleOf(0.01);
 
 export const CreateFeeStructureDto = z.object({
   feeCategoryId: z.string().uuid(),
@@ -68,7 +69,7 @@ export const CreateInvoiceDto = z.object({
   termId: z.string().uuid(),
   invoiceNumber: z.string().min(1).max(50).optional(),
   totalAmount: money,
-  paidAmount: money.nonnegative().default(0),
+  paidAmount: nonNegativeMoney.default(0),
   dueDate: z.string().or(z.date()),
   notes: z.string().max(1000).optional(),
   status: z.enum(INVOICE_STATUSES).optional(),
