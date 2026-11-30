@@ -34,11 +34,11 @@
 ## Phase 5: Academic Management & Timetable (Complete)
   - Slice 1: Academic Calendar — AcademicYear, Term, ClassLevel, Stream (Complete)
   - Slice 2: Timetable — Timetable, TimetableEntry, conflict detection (Complete)
-## Phase 6: Attendance & Examination Management
+## Phase 6: Attendance & Examination Management (Complete)
   - Slice 1: Student Attendance — single + bulk recording, corrections, soft delete (Complete)
   - Slice 2: Staff Attendance — clock in/out, bulk recording, corrections (Complete)
   - Slice 3: Examinations & Marks — exams, subjects, bulk marks, grading (Complete)
-  - Slice 4: Grading & Report Cards (Upcoming)
+  - Slice 4: Grading & Report Cards — grading systems/scales, report card generation (Complete)
 ## Phase 7: Fees, Finance & M-Pesa Integration (Upcoming)
 ## Phase 8: Library, Transport & Communication (Upcoming)
 ## Phase 9: Reports, Analytics & Security Hardening (Upcoming)
