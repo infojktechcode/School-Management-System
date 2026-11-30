@@ -131,7 +131,7 @@ No event listeners or timers; state effects only. Clean.
 
 | Priority | Item | Status |
 | --- | --- | --- |
-| P0 | Authenticate Socket.IO + scope rooms to user's school | Open |
-| P1 | `off()` socket handlers in `SocketProvider` cleanup | Open |
-| P2 | Cancel/query-guard async fetches in the two drawers | Open |
+| P0 | Authenticate Socket.IO + scope rooms to user's school | Fixed (commit `391916b`) |
+| P1 | `off()` socket handlers in `SocketProvider` cleanup | Fixed (commit `391916b`) |
+| P2 | Cancel/query-guard async fetches in the two drawers | Fixed (commit `391916b`) |
 | P3 | Add M-Pesa callback signature/allowlist + idempotency design to Phase 7 Slice 4 spec | Planned |
